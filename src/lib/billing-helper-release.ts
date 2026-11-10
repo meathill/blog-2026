@@ -2,8 +2,8 @@ const RELEASE_BASE_URL = 'https://i.meathill.com/downloads/cloudflare-billing-he
 
 export const BILLING_HELPER_PATH = '/cloudflare-billing-helper';
 export const BMC_URL = 'https://buymeacoffee.com/meathill';
-export const MACOS_VERSION = '1.0.0';
-export const MACOS_BUILD = '5';
+export const MACOS_VERSION = '1.1.0';
+export const MACOS_BUILD = '6';
 export const MACOS_DOWNLOAD_URL = `${RELEASE_BASE_URL}/macos/${MACOS_VERSION}-${MACOS_BUILD}/billing-helper-for-cloudflare-${MACOS_VERSION}-${MACOS_BUILD}-universal.dmg`;
 export const CHROME_WEB_STORE_URL =
   'https://chromewebstore.google.com/detail/cloudflare-billing-helper/lhaplnigoplpfnlbpiohjofgmieihdgd';
@@ -16,7 +16,7 @@ export function getBillingHelperReleaseContent(locale: string) {
         entryDescription: 'Mac menu bar billing, plus a Chrome / Edge extension for usage and free-tier forecasts.',
         macTitle: 'Download for Mac',
         macDescription:
-          'Track fixed subscriptions, usage charges, cost trends and optional budget alerts in your menu bar.',
+          'Track fixed subscriptions, usage charges and free-quota usage in your menu bar, with projected run-out dates and optional budget and quota alerts.',
         requirements: 'macOS 13 or later · Apple Silicon & Intel · Free',
         macInstall:
           'Open the disk image and drag the app into Applications. Try the built-in Sample account, or connect a real account with a read-only Cloudflare API token stored in Keychain.',
@@ -32,7 +32,7 @@ export function getBillingHelperReleaseContent(locale: string) {
         name: 'Cloudflare 账单助手',
         entryDescription: 'Mac 菜单栏账单应用，以及查看用量、免费额度与费用预测的 Chrome / Edge 扩展。',
         macTitle: '下载 Mac 版',
-        macDescription: '在菜单栏查看固定订阅、按量费用、费用趋势，并设置可选的预算提醒。',
+        macDescription: '在菜单栏查看固定订阅、按量费用与免费额度用量，预估额度用完日期，并设置可选的预算与额度提醒。',
         requirements: 'macOS 13 或更新版本 · Apple Silicon 与 Intel · 免费',
         macInstall:
           '打开安装镜像，将应用拖入 Applications。可先用内置示例账户体验，再使用只读 Cloudflare API Token 连接真实账户；Token 保存在系统钥匙串中。',
