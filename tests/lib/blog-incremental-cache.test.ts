@@ -19,10 +19,6 @@ vi.mock('next-intl/navigation', () => ({
   createNavigation: () => ({ Link: 'a' }),
 }));
 
-vi.mock('@opennextjs/cloudflare/overrides/incremental-cache/regional-cache', () => ({
-  withRegionalCache: vi.fn((store: IncrementalCache) => store),
-}));
-
 function makeStore(entry: unknown = null) {
   return {
     name: 'cf-r2-incremental-cache',

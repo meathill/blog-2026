@@ -52,7 +52,7 @@ const researchWorker = { async fetch(request, env, ctx) {
       async put(key,value){events.push({event:'put',key});return bucket.put(key,value);},
       async delete(key){events.push({event:'delete',key});return bucket.delete(key);}
     },
-    NEXT_CACHE_DO_QUEUE:{idFromName(name){return name;},get(){return{async revalidate(msg){events.push({event:'queue',message:msg.MessageBody.url});}};}}
+    WORKER_SELF_REFERENCE:{async fetch(url){events.push({event:'queue',message:new URL(url).pathname});return new Response(null,{headers:{'x-nextjs-cache':'REVALIDATED'}});}}
   };
   const oldFetch=globalThis.fetch;
   globalThis.fetch=async(req)=>{events.push({event:'external-fetch'});return Response.json([],{headers:{'x-wp-total':'0','x-wp-totalpages':'0'}});};
@@ -168,7 +168,7 @@ await writeFile(
     {
       buildId,
       sourceHash: createHash('sha256').update(source).digest('hex'),
-      queueTransport: '捕获官方 RPC，不执行真实 DO；R2/D1 为本地',
+      queueTransport: '捕获 memoryQueue 的自引用 HEAD，不执行真实重验证；R2/D1 为本地',
       results,
     },
     null,

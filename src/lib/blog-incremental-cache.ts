@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { withRegionalCache } from '@opennextjs/cloudflare/overrides/incremental-cache/regional-cache';
+import type { withRegionalCache } from '@opennextjs/cloudflare/overrides/incremental-cache/regional-cache';
 import { rejectNotFoundCacheWrites, writeCacheWhenAllowed } from './cache-write-policy';
 import { withStoredRevalidate } from './isr-freshness-cache';
 
@@ -76,15 +76,10 @@ export function withNotFoundCachePolicy(store: IncrementalCache): IncrementalCac
   };
 }
 
-// 恢复时使用此唯一入口：策略包在区域缓存外，404 连区域缓存也不写，R2 更不会收到 put。
-// 读取时恢复 Next 的路由 TTL，保留真实时间戳及原生过期/tag 失效语义。
+// 恢复时使用此唯一入口：404 不会让 R2 收到 put；读取时恢复 Next 的路由 TTL，
+// 保留真实时间戳及原生过期/tag 失效语义。
+// 不包 regional cache（2026-11）：lazy update 每次命中仍读 R2，省不了 Class B；
+// 各机房旧副本还会在 tag 失效 / 过期后各自重渲染并重复写 R2。整页边缘缓存交给 Workers Cache。
 export function createBlogIncrementalCache(store: IncrementalCache): IncrementalCache {
-  return withStoredRevalidate(
-    withNotFoundCachePolicy(
-      withRegionalCache(store, {
-        mode: 'long-lived',
-        shouldLazilyUpdateOnCacheHit: true,
-      }),
-    ),
-  );
+  return withStoredRevalidate(withNotFoundCachePolicy(store));
 }

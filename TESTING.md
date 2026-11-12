@@ -72,7 +72,7 @@ node scripts/research/verify-built-isr.ts /private/tmp/blog-isr-bundle/worker.js
 ```
 
 脚本只连接临时本地 R2/D1，外部数据源被离线替代，覆盖冷读零写入、过期刷新、
-404 零写入、tag 失效及打包后跨模块门禁。它捕获 DO RPC，不运行完整生产 DO 调度；
+404 零写入、tag 失效及打包后跨模块门禁。它捕获 memoryQueue 经 `WORKER_SELF_REFERENCE` 发出的重验证 HEAD，不执行真实回打；
 也不能用本地结果证明真实 Workers Cache 命中，后者需少量公开 GET 与线上对象元数据验证。
 运行脚本需要已核对结构的非压缩 dry-run 产物；构建升级改变结构时应先检查记录器。
 

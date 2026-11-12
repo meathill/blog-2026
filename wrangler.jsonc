@@ -14,15 +14,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "NEXT_CACHE_DO_QUEUE",
-        "class_name": "DOQueueHandler"
-      }
-    ]
-  },
-  // 官方 ISR 队列的自引用绑定；停用 R2 期间保留既有绑定和迁移历史。
+  // ISR memoryQueue 经自引用绑定回打本 Worker 重验证页面。
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
@@ -48,6 +40,11 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["DOQueueHandler"]
+    },
+    // 2026-11 改用 memoryQueue，删除 DO 队列类（仅含同步表）；如需恢复，新增迁移重建空类。
+    {
+      "tag": "v2",
+      "deleted_classes": ["DOQueueHandler"]
     }
   ],
   // observability 本月额度已用完，暂时关闭以节省 Workers 请求数；需要排障时再手动打开。

@@ -14,7 +14,7 @@ import {
 import PostView from '@/views/PostView';
 import '@/app/post-content.css';
 
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 interface PostPageProps {
   params: Promise<{ slug: string[]; locale: string }>;

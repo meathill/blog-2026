@@ -49,7 +49,7 @@ describe('publishBlogPost 缓存失效（Issue #14）', () => {
     mockPurge.mockResolvedValue({ success: true });
   });
 
-  it('发布（含改文）后立即失效 WP 数据 tag，公开页不等 86400s TTL', async () => {
+  it('发布（含改文）后立即失效 WP 数据 tag，公开页不等 30 天 TTL', async () => {
     const formData = new FormData();
     formData.set('id', 'post-1');
     formData.set('title', 'Hello');

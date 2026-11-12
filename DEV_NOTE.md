@@ -365,8 +365,8 @@ return new Response(transformed.image(), {
   见 `@opennextjs/cloudflare/dist/api/durable-objects/queue.js:25`）构造时缺它直接抛
   `IgnorableError("No service binding for cache revalidation worker")`，time-based revalidate 发不出去。
   之前 DO queue + D1 tag + R2 都配了，唯独缺这一块。
-- incremental cache 保持 R2 + `withRegionalCache(long-lived)`，不迁 KV：官方 caching 文档明确不推荐
-  KV（最终一致），R2 单 region 慢的问题已有区域缓存挡掉；本站量级下 KV 收益小、一致性风险大。
+- incremental cache 保持 R2，不迁 KV：官方 caching 文档明确不推荐 KV（最终一致）；本站量级下
+  KV 收益小、一致性风险大。（DO queue 与 regional cache 已于 2026-11 移除，见文末小节。）
 - 守卫：`tests/unit/isr-config.test.ts`（wrangler 绑定 + open-next R2/queue/tag/`enableCacheInterception: false`）。
 - 部署后验证：`NEXT_PRIVATE_DEBUG_CACHE=1` 看 MISS→HIT、改文看 300s/86400s 窗口、R2 `site-cache` 对象增长；
   `enableCacheInterception` 仍保持 `false`（issue #12 upstream 未修）。
@@ -591,7 +591,7 @@ WP 的 DB 在 TiDB Cloud，账单暴涨后做的收口。脚本与权限清单�
 
 - **`<html>/<body>` 挪到 `app/[locale]/layout.tsx`**：locale 取自 params 并 `setRequestLocale(locale)`；`app/layout.tsx` 只透传 children（**不要**在里面调 `getLocale()/getMessages()/headers()`，否则全站退回动态渲染）。`app/not-found.tsx` 自带 `<html>/<body>`（[locale] 段外的 404），`app/[locale]/not-found.tsx` 处理段内 `notFound()`，内容共用 `components/NotFoundContent.tsx`。
 - **公开页面**（`[locale]/(public)` 下除 search / app / app/[slug] / login 外的所有 page）：`generateStaticParams() { return []; }` + 页面入口 `setRequestLocale(locale)`；`(public)/layout.tsx` 也注入（Header/Footer 的 `getTranslations()` 不带 locale）。build 表里显示为 `●` 但 0 条路径；首个请求渲染后写 R2 增量缓存，之后 `x-nextjs-cache: HIT`。
-- **revalidate 实际值**：页面 revalidate 取「段配置」与「本次渲染里 fetch / unstable_cache 的最小值」。Issue #14 起所有公开数据源统一 `PUBLIC_REVALIDATE_SECONDS`（86400，见 `src/lib/cache-config.ts`），过期后 stale-while-revalidate 后台重建；新增数据源别再写短 TTL，否则整页被压回去（守卫在 `tests/unit/isr-config.test.ts`）。
+- **revalidate 实际值**：页面 revalidate 取「段配置」与「本次渲染里 fetch / unstable_cache 的最小值」。Issue #14 起所有公开数据源统一 `PUBLIC_REVALIDATE_SECONDS`（2026-11 起 30 天，见 `src/lib/cache-config.ts`），过期后 stale-while-revalidate 后台重建；新增数据源别再写短 TTL，否则整页被压回去（守卫在 `tests/unit/isr-config.test.ts`）。
 - **保持动态**：search（searchParams）、app 与 app/[slug]（显式 force-dynamic）、login、admin、api、feed。新增公开页面默认按 ISR 写法；需要动态的加进 `tests/unit/isr-config.test.ts` 的 `DYNAMIC_PAGES` 白名单。
 - **sitemap.xml**：`force-dynamic` + 整份结果 `unstable_cache`（1h，tag `sitemap`）。无动态段的 metadata route 只要声明 revalidate 就会在 build 预渲染，所以不能用 `revalidate`。命中时 0 次 WP/D1。
 - **测试桩**：`vitest.setup.ts` 统一把 `next-intl/server` 的 `setRequestLocale` 桩掉（jsdom 下解析到客户端桩会直接抛错）；单个测试文件自行 mock `next-intl/server` 时要自带 `setRequestLocale`。
@@ -604,7 +604,7 @@ WP 的 DB 在 TiDB Cloud，账单暴涨后做的收口。脚本与权限清单�
 - **已核对的配置与框架行为**：当时 WP fetch `revalidate: 300`、导航/首页推荐应用 `unstable_cache` 900s，会把页面 revalidate 压到较短 TTL。后来统一 `PUBLIC_REVALIDATE_SECONDS`；WP 读请求全部打 `WP_CACHE_TAG`（`'wp'`）。这不能解释统一 86400s 后的频繁写入，也未单独量化对历史写入总数的贡献。
 - **历史尝试，不能当作已完成的根因修复**：未预渲染的具体路径在冷 isolate 中缺少 SharedCacheControls，Next 16 会按 1 秒回退。旧 `withStoredRevalidate` 把 lastModified 改成查询标签之前的 now。2026-10-09 直接执行实际部署包复现：tag 查询延迟 1200ms 即错误 STALE，原生后台渲染写同一页面键，同时发队列消息；热 isolate 记住 86400 后又 HIT。实际 `/_not-found` 在 manifest 中且 TTL=false，不适用这个 1 秒解释。生产正常页 274 次、两个 404 键 532/568 次日写入的逐次因果仍未证实。完整证据见 `docs/cache-investigation-2026-10-09.md`。
   - ⚠️ 与 free-ai-api 同名方案的差异：本站 tag cache 是 D1 **next-mode**，`hasBeenRevalidated` 比较「tag 失效时间 > lastModified」，直接改 lastModified 会吞掉 revalidateTag。所以包装层先用**真实** lastModified 查 tag（失效/在 SWR 窗口就原样返回），确认没失效才改。拿不到 next-mode tag cache 时保守不改。
-- **失效**：`publishBlogPost` 在 purge_everything 之后 `revalidateTag('wp', { expire: 0 })`，失效全部 WP fetch 及依赖它的页面（文章、首页、归档、相关文章）。导航/应用变更沿用各自 tag。**WP 后台直接改文不经本站发布流程，只能等 86400s TTL 或手动发布一次/清缓存。**
+- **失效**：`publishBlogPost` 在 purge_everything 之后 `revalidateTag('wp', { expire: 0 })`，失效全部 WP fetch 及依赖它的页面（文章、首页、归档、相关文章）。导航/应用变更沿用各自 tag。**WP 后台直接改文不经本站发布流程，只能等 TTL（2026-11 起 30 天）或手动发布一次/清缓存。**
 - **边缘整页缓存：Workers Cache**（https://developers.cloudflare.com/workers/cache/）。zone 的 Cache Rules / purge_everything 对 Worker 响应都无效，只能用 Worker 自己的缓存。
   - `wrangler.jsonc` `cache.enabled: true`；入口改为 `worker.ts`（包一层 `.open-next/worker.js`，经 `alias` 引用），出口 `applyEdgeCachePolicy`（`src/lib/workers-cache.ts`）给**每个**响应写 `Cloudflare-CDN-Cache-Control`：公共 ISR HTML = `max-age=3600, stale-while-revalidate=86400` + `Cache-Tag: html`；其余一律 `no-store`（不写的话 200 默认缓存 2h、404 缓存 3min）。
   - 可缓存条件：GET/HEAD、无查询串、白名单路径（首页/posts/category/tag/about/skills/solutions/tech，含 /en）、无 RSC/next-action/x-prerender-revalidate/Authorization 头、无 better-auth / 预览 cookie；响应 200 + text/html + `x-nextjs-cache` 为 HIT/MISS（STALE 不缓存）+ 无 Set-Cookie/private/no-store。
@@ -683,6 +683,7 @@ WP 依赖页面不算此轮成功样本，也没有模拟云端 Workers Cache �
 请求先经过 Workers Cache，边缘 HIT 不执行 Worker；MISS 时进入 Worker 并读取持久 ISR。
 有效条目直接返回，缺失时生成，过期和 tag 失效交给 Next/OpenNext 原生流程。
 保留 R2 + regional cache + D1 next-mode tag cache + 官方 DO queue；公开页 revalidate=86400。
+（2026-11 起改为 R2 直读 + memoryQueue、TTL 30 天，见「ISR 队列与 regional cache 精简」。）
 TTL 不保证边缘保留一天，也不覆盖 private/no-store。404 页面及空 WP slug/深分页结果不写增量缓存。
 
 确认的两个缺陷及修复：
@@ -710,6 +711,27 @@ Worker errors=0，Workers Cache 命中率约 44.7%；跨机房边缘 MISS / ISR 
 10/22 按用户确认删除 r2-isr 观察任务，不再等待原定 24 小时窗口。最新稳定统计截至北京时间
 10/22 16:20，实际约 22 小时 44 分：首页累计成功 Put 1 / Get 395，skills 成功 Put 1，
 全局 404 无 Put，Worker errors=0。以上是阶段观察结果，不宣称已完成完整 24 小时验收。
+
+## ISR 队列与 regional cache 精简（2026-11-12）
+
+决策：`memoryQueue` 替换 DO queue（v2 `deleted_classes` 删除 `DOQueueHandler`），
+incremental cache 去掉 `withRegionalCache`，`PUBLIC_REVALIDATE_SECONDS` 1 天 → 30 天。
+
+- **DO 计费**：按墙钟 × 128MB。DO queue 在 DO 里 HEAD 回打自身并等整页渲染（WP 往返，10s 超时），
+  30 天约 157k GB-s / 58.5k 请求。memoryQueue 在原请求 `waitUntil` 里做同样回打（OpenNext
+  wrapper 整个 handler 都在 `ctx.waitUntil` 内），Workers 只计 CPU；重渲染本身两种方案都要付。
+- **DO 实例 `revalidate-0~9`** 是 `MAX_REVALIDATE_CONCURRENCY`（默认 10）按路径哈希的分片，不是版本。
+- **memoryQueue 代价**：仅同 isolate 进行中去重，失败不重试（下一个访客再触发）；官方标注生产自担风险。
+  DO 的 sync 表原本挡「regional cache 旧副本导致的重复重验证」，所以必须同时去掉 regional。
+- **regional cache 去掉的理由**：`shouldLazilyUpdateOnCacheHit: true` 下每次命中仍后台读 R2，
+  Class B 不省；各机房旧副本在 `revalidateTag` / 过期后会各自重渲染并重复写 R2。R2 强一致，直读即无此问题。
+  它与 Workers Cache 不同层：后者缓存整页响应，命中不执行 Worker。
+- **延迟代价**：`site-cache` 在 WNAM，亚洲访客未命中 Workers Cache（含 RSC 导航）时多一次 R2 往返（~150–250ms）。
+  若明显影响体验，考虑把桶迁到亚太而不是恢复 regional。
+- **TTL 30 天**：重验证次数 ≈ 页面数 / TTL（爬虫逐页触发）。首页与文章页段配置是字面量 2592000，
+  守卫在 `tests/unit/isr-config.test.ts`。
+- **回滚**：DO 数据（仅 sync/failed_state 表）已删除；如需恢复 DO queue，新增 v3 `new_sqlite_classes`
+  迁移重建空类，并恢复绑定与 `worker.ts` 导出。
 
 ## 根级 not-found 禁止 next-intl：ISR 重渲染 DYNAMIC_SERVER_USAGE（2026-11-04 全站 500 事故）
 

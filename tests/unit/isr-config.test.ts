@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PUBLIC_REVALIDATE_SECONDS } from '@/lib/cache-config';
 
 function readText(name: string): string {
   return readFileSync(resolve(__dirname, '../../', name), 'utf-8');
 }
 
 describe('ISR 配置守卫', () => {
-  it('wrangler.jsonc 必须有自引用、D1 tag cache 与 site-cache 增量缓存绑定', () => {
+  it('wrangler.jsonc 必须有自引用、D1 tag cache 与 site-cache 增量缓存绑定，DO 队列已删除', () => {
     const raw = readText('wrangler.jsonc');
     // jsonc 带注释，只去掉整行注释（行内 // 可能是 URL，不能动）
     const json = raw.replace(/^\s*\/\/.*$/gm, '');
@@ -15,16 +16,21 @@ describe('ISR 配置守卫', () => {
       name: string;
       services?: { binding: string; service: string }[];
       durable_objects?: { bindings: { name: string; class_name: string }[] };
+      migrations?: { tag: string; new_sqlite_classes?: string[]; deleted_classes?: string[] }[];
       d1_databases?: { binding: string }[];
       r2_buckets?: { binding: string; bucket_name: string }[];
     };
 
+    // memoryQueue 经自引用回打本 Worker 重验证
     expect(config.services ?? []).toEqual(
       expect.arrayContaining([{ binding: 'WORKER_SELF_REFERENCE', service: config.name }]),
     );
-    expect(config.durable_objects?.bindings ?? []).toEqual(
-      expect.arrayContaining([{ name: 'NEXT_CACHE_DO_QUEUE', class_name: 'DOQueueHandler' }]),
-    );
+    expect(config.durable_objects).toBeUndefined();
+    // 迁移历史只追加不改写
+    expect(config.migrations).toEqual([
+      { tag: 'v1', new_sqlite_classes: ['DOQueueHandler'] },
+      { tag: 'v2', deleted_classes: ['DOQueueHandler'] },
+    ]);
     expect((config.d1_databases ?? []).map((d) => d.binding)).toContain('NEXT_TAG_CACHE_D1');
     // Issue #17：恢复 ISR / fetch 增量缓存，复用已有 site-cache 桶。
     expect(config.r2_buckets ?? []).toEqual(
@@ -33,7 +39,7 @@ describe('ISR 配置守卫', () => {
     expect((config.r2_buckets ?? []).map((b) => b.binding)).toContain('BUCKET');
   });
 
-  it('自定义入口只包装缓存写入策略，Workers Cache 与 DO 导出保留', () => {
+  it('自定义入口只包装缓存写入策略，Workers Cache 保留，不再导出 DO', () => {
     const json = readText('wrangler.jsonc').replace(/^\s*\/\/.*$/gm, '');
     const config = JSON.parse(json) as {
       main: string;
@@ -47,15 +53,18 @@ describe('ISR 配置守卫', () => {
     const worker = readText('worker.ts');
     expect(worker).toContain('runWithCacheWritePolicy(() => handler.fetch(request, env, ctx))');
     expect(worker).not.toContain('applyEdgeCachePolicy');
-    expect(worker).toMatch(/export \{ DOQueueHandler \} from 'open-next-generated-worker'/);
+    expect(worker).not.toContain('DOQueueHandler');
     expect(readText('src/components/NotFoundContent.tsx')).toContain('data-blog-not-found="true"');
   });
 
-  it('恢复 R2 增量缓存与 D1 tag cache，关闭 cache interception', () => {
+  it('恢复 R2 增量缓存与 D1 tag cache，memoryQueue，不包 regional cache，关闭 cache interception', () => {
     const source = readText('open-next.config.ts');
     expect(source).toContain('createBlogIncrementalCache(r2IncrementalCache)');
     expect(source).toContain('tagCache: d1TagCache');
-    expect(source).toContain('do-queue');
+    expect(source).toContain('queue: memoryQueue');
+    expect(source).toContain('overrides/queue/memory-queue');
+    expect(source).not.toContain('do-queue');
+    expect(readText('src/lib/blog-incremental-cache.ts')).not.toContain('withRegionalCache(');
     expect(source).toContain('enableCacheInterception: false');
     expect(source).toContain('edgeExternals');
     expect(source).not.toContain("incrementalCache: 'dummy'");
@@ -80,6 +89,14 @@ describe('ISR 配置守卫', () => {
     }
     expect(readText('src/lib/wordpress/client.ts')).toContain('tags: [WP_CACHE_TAG]');
     expect(readText('src/lib/wordpress/posts.ts')).toContain('tags: [WP_CACHE_TAG]');
+  });
+
+  it('页面段 revalidate 字面量与 PUBLIC_REVALIDATE_SECONDS 一致（段配置不能引用常量）', () => {
+    for (const page of ['src/app/[locale]/(public)/page.tsx', 'src/app/[locale]/(public)/posts/[...slug]/page.tsx']) {
+      const match = readText(page).match(/^export const revalidate = (\d+);$/m);
+      expect(match, page).not.toBeNull();
+      expect(Number(match?.[1]), page).toBe(PUBLIC_REVALIDATE_SECONDS);
+    }
   });
 
   // 全站 ISR（2026-09-27）：构建期 0 预渲染、0 次 WordPress 请求；页面首个请求渲染后进增量缓存

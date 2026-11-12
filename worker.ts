@@ -12,7 +12,3 @@ export default {
     return runWithCacheWritePolicy(() => handler.fetch(request, env, ctx));
   },
 };
-
-// DO queue（ISR 定时 revalidate）必须从入口导出，wrangler.jsonc 的 durable_objects 绑定它
-// @ts-ignore 同上
-export { DOQueueHandler } from 'open-next-generated-worker';

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apps } from '@/db/schema';
+import { PUBLIC_REVALIDATE_SECONDS } from '@/lib/cache-config';
 
 const { mockAsc, mockDesc } = vi.hoisted(() => ({
   mockAsc: vi.fn((column: unknown) => ({ column, direction: 'asc' })),
@@ -113,7 +114,7 @@ describe('public-apps', () => {
       },
     ]);
     expect(mockUnstableCache).toHaveBeenCalledWith(expect.any(Function), ['featured-apps', 'en'], {
-      revalidate: 86400,
+      revalidate: PUBLIC_REVALIDATE_SECONDS,
       tags: ['home:featured-apps:en'],
     });
     expect(mockAsc).toHaveBeenCalledWith(apps.sortOrder);

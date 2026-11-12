@@ -1,5 +1,10 @@
 # WIP (Work In Progress)
 
+## 2026-11-12 ISR 降本：memoryQueue 替换 DO、去掉 regional cache、TTL 30 天
+
+- [x] 代码、测试、文档已提交（504d10a）；745 测试 / typecheck / build / dry-run 通过
+- [ ] 部署（DO 删除不可逆，部署前确认）后冒烟 + 1~2 周复查 DO / CPU / R2
+
 ## 2026-11-06 ISR 全站 500 复盘与恢复（已恢复）
 
 - 现象：双语化上线验证时发现 /、/about、/en/*（app 除外）等全部 ● ISR 页 500，ƒ 动态页正常——与 11-04 事故同型分流特征。

@@ -6,17 +6,18 @@ import { runWithCacheWritePolicy } from '@/lib/cache-write-policy';
 const contextSymbol = Symbol.for('__cloudflare-context__');
 let originalContext: PropertyDescriptor | undefined;
 const put = vi.fn(async () => {});
-const regionalPut = vi.fn(async () => {});
+const openCache = vi.fn();
 
 beforeEach(() => {
   put.mockClear();
-  regionalPut.mockClear();
+  openCache.mockClear();
   originalContext = Object.getOwnPropertyDescriptor(globalThis, contextSymbol);
   Object.defineProperty(globalThis, contextSymbol, {
     configurable: true,
     value: { env: { NEXT_INC_CACHE_R2_BUCKET: { put } }, ctx: { waitUntil: vi.fn() }, cf: {} },
   });
-  vi.stubGlobal('caches', { open: vi.fn(async () => ({ put: regionalPut })) });
+  // 不再包 regional cache：任何路径都不应打开 Cache API。
+  vi.stubGlobal('caches', { open: openCache });
 });
 
 afterEach(() => {
@@ -25,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('真实 R2 adapter 与区域缓存的恢复策略', () => {
+describe('真实 R2 adapter 的写入策略', () => {
   it('页面尚未确定为 404 前的数据 fetch，最终也不会调用 R2.put', async () => {
     const cache = createBlogIncrementalCache(r2IncrementalCache);
     await runWithCacheWritePolicy(async () => {
@@ -41,7 +42,7 @@ describe('真实 R2 adapter 与区域缓存的恢复策略', () => {
       return new Response('Not Found', { status: 404 });
     });
     expect(put).not.toHaveBeenCalled();
-    expect(regionalPut).not.toHaveBeenCalled();
+    expect(openCache).not.toHaveBeenCalled();
   });
 
   it('无状态码的 404 页面也不会调用 R2.put', async () => {
@@ -52,10 +53,10 @@ describe('真实 R2 adapter 与区域缓存的恢复策略', () => {
       'cache',
     );
     expect(put).not.toHaveBeenCalled();
-    expect(regionalPut).not.toHaveBeenCalled();
+    expect(openCache).not.toHaveBeenCalled();
   });
 
-  it('正常永久缓存页恢复后确实写入 R2 与区域缓存', async () => {
+  it('正常永久缓存页只写入 R2，不写区域缓存', async () => {
     const cache = createBlogIncrementalCache(r2IncrementalCache);
     const value = {
       type: 'app' as const,
@@ -74,6 +75,6 @@ describe('真实 R2 adapter 与区域缓存的恢复策略', () => {
       expect.stringMatching(/^incremental-cache\/.*\/.+\.cache$/),
       JSON.stringify(value),
     );
-    expect(regionalPut).toHaveBeenCalledOnce();
+    expect(openCache).not.toHaveBeenCalled();
   });
 });

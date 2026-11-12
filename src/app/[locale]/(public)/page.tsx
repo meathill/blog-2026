@@ -11,7 +11,7 @@ import { SITE_URL } from '@/lib/constants';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '@/lib/seo/jsonld';
 import JsonLd from '@/components/JsonLd';
 
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 interface HomeProps {
   params: Promise<{ locale: string }>;

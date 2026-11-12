@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_REVALIDATE_SECONDS } from '@/lib/cache-config';
 import { getDefaultNavigationItems } from '@/lib/navigation-config';
 
 const mockGetDb = vi.fn();
@@ -56,7 +57,7 @@ describe('public-navigation', () => {
 
     expect(items).toEqual(getDefaultNavigationItems('en', 'header'));
     expect(mockUnstableCache).toHaveBeenCalledWith(expect.any(Function), ['navigation', 'en', 'header'], {
-      revalidate: 86400,
+      revalidate: PUBLIC_REVALIDATE_SECONDS,
       tags: ['nav:en:header'],
     });
     expect(getNavigationTag('en', 'header')).toBe('nav:en:header');

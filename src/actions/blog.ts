@@ -122,7 +122,7 @@ export async function publishBlogPost(formData: FormData): Promise<BlogEditorMut
   }
 
   revalidateBlogAdminPaths(id);
-  // Issue #14：公开页 ISR 是 86400s，发布（新文/改文）必须立即失效所有 WP 数据及依赖它的页面
+  // Issue #14：公开页 ISR 是 30 天（PUBLIC_REVALIDATE_SECONDS），发布（新文/改文）必须立即失效所有 WP 数据及依赖它的页面
   // （文章页、首页、归档、相关文章）。expire: 0 = 立即过期，不走 SWR，避免先给旧页。
   revalidateTag(WP_CACHE_TAG, { expire: 0 });
   revalidatePath('/');
