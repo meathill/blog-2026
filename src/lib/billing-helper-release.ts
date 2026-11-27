@@ -2,8 +2,8 @@ const RELEASE_BASE_URL = 'https://i.meathill.com/downloads/cloudflare-billing-he
 
 export const BILLING_HELPER_PATH = '/cloudflare-billing-helper';
 export const BMC_URL = 'https://buymeacoffee.com/meathill';
-export const MACOS_VERSION = '1.1.0';
-export const MACOS_BUILD = '6';
+export const MACOS_VERSION = '1.1.1';
+export const MACOS_BUILD = '7';
 export const MACOS_DOWNLOAD_URL = `${RELEASE_BASE_URL}/macos/${MACOS_VERSION}-${MACOS_BUILD}/billing-helper-for-cloudflare-${MACOS_VERSION}-${MACOS_BUILD}-universal.dmg`;
 export const CHROME_WEB_STORE_URL =
   'https://chromewebstore.google.com/detail/cloudflare-billing-helper/lhaplnigoplpfnlbpiohjofgmieihdgd';
