@@ -71,11 +71,11 @@ const zh: BillingHelperContent = {
     },
     {
       title: '耗尽预警与日期',
-      desc: '请求类按日均线性外推、存储类按每日水位趋势回归，直接给出预计耗尽日期。',
+      desc: '请求类按近 7 天用量外推（历史不足时按账期日均）、存储类按每日水位趋势回归，直接给出预计耗尽日期。',
     },
     {
       title: '逐产品预估费用',
-      desc: '按本周期节奏外推用量与费用；尚未产生费用的产品用官方目录价估算并标注 ≈。',
+      desc: '按近期用量外推本周期用量与超额费用；尚未产生费用的产品用官方目录价估算并标注 ≈。',
     },
     {
       title: '按应用拆分',
@@ -117,8 +117,8 @@ const zh: BillingHelperContent = {
   ],
   privacyTitle: '隐私与数据',
   privacyDesc:
-    '扩展不发送任何遥测，不加载第三方脚本，不请求除 dash.cloudflare.com 之外的任何服务。账单数据只用于本地计算，缓存与每日快照保存在 chrome.storage 中，最多保留 3 个账期。',
-  privacyBullets: ['无遥测、无第三方脚本', '仅访问 dash.cloudflare.com', '数据只存在浏览器本地'],
+    '扩展不发送任何遥测，不加载第三方脚本。账单页面板只访问 dash.cloudflare.com；可选的高级版面板使用你创建的 API 令牌访问官方 api.cloudflare.com。账单数据只用于本地计算，缓存与每日快照保存在 chrome.storage 中，最多保留 3 个账期。',
+  privacyBullets: ['无遥测、无第三方脚本', '只访问 Cloudflare 自己的服务', '数据只存在浏览器本地'],
   faqTitle: '常见问题',
   faqs: [
     {
@@ -180,11 +180,11 @@ const en: BillingHelperContent = {
     },
     {
       title: 'Exhaustion forecast',
-      desc: 'Linear projection for request-based products, regression on daily storage for GB-month products — with an ETA.',
+      desc: 'Request-based products are projected from the last 7 days of usage (the cycle average until there is enough history); GB-month products use a regression on daily storage — with an ETA.',
     },
     {
       title: 'Per-product cost forecast',
-      desc: 'Projects usage and overage cost for the cycle; catalog pricing (marked ≈) fills in for products that have not billed yet.',
+      desc: 'Projects usage and overage cost for the cycle from recent usage; catalog pricing (marked ≈) fills in for products that have not billed yet.',
     },
     {
       title: 'Per-app breakdown',
@@ -227,10 +227,10 @@ const en: BillingHelperContent = {
   ],
   privacyTitle: 'Privacy',
   privacyDesc:
-    'No telemetry, no third-party scripts, no requests beyond dash.cloudflare.com. Billing data is computed locally; caches and daily snapshots live in chrome.storage and keep at most three billing periods.',
+    'No telemetry and no third-party scripts. The on-page panel only talks to dash.cloudflare.com; the optional Pro dashboard uses an API token you create to call the official api.cloudflare.com. Billing data is computed locally; caches and daily snapshots live in chrome.storage and keep at most three billing periods.',
   privacyBullets: [
     'No telemetry or third-party scripts',
-    'Only talks to dash.cloudflare.com',
+    'Only talks to Cloudflare’s own services',
     'All data stays in your browser',
   ],
   faqTitle: 'FAQ',
