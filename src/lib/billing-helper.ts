@@ -10,22 +10,18 @@ export interface BillingHelperContent {
   badge: string;
   title: string;
   titleHighlight: string;
-  subtitle: string;
+  heroSubtitle: string;
   ctaPrimary: string;
   ctaSecondary: string;
   screenshotAlt: string;
   screenshotCaption: string;
   problemTitle: string;
   problems: { title: string; desc: string }[];
-  featuresTitle: string;
   featuresSubtitle: string;
   features: { title: string; desc: string }[];
   breakdownTitle: string;
   breakdownDesc: string;
   breakdownItems: string[];
-  installTitle: string;
-  installLead: string;
-  installSteps: { title: string; desc: string }[];
   privacyTitle: string;
   privacyDesc: string;
   privacyBullets: string[];
@@ -41,8 +37,8 @@ const zh: BillingHelperContent = {
   badge: 'Mac 应用 + Chrome / Edge 扩展',
   title: 'Cloudflare',
   titleHighlight: '账单用量助手',
-  subtitle:
-    '用 Mac 菜单栏应用查看账户账单、费用趋势与预算提醒；用浏览器扩展在「可计费使用量」页面查看免费额度、耗尽预测与按应用拆分。',
+  heroSubtitle:
+    'Mac 菜单栏应用与 Chrome / Edge 扩展功能基本一致：用只读 API 令牌自动刷新多个账户的账单，在预算或免费额度触线前提醒你，并按免费额度和整计价单位估算账期结束总费用。',
   ctaPrimary: '下载 Mac 版',
   ctaSecondary: '从 Chrome 网上应用店安装',
   screenshotAlt: 'Cloudflare Billing Helper 面板截图',
@@ -62,7 +58,6 @@ const zh: BillingHelperContent = {
       desc: 'KV 用了 1.74 GB-months，却不知道是哪个 namespace 在消耗，只能一个一个点开排查。',
     },
   ],
-  featuresTitle: '浏览器扩展的六个能力',
   featuresSubtitle: '全部在浏览器本地计算，不给账单页引入任何第三方请求。',
   features: [
     {
@@ -99,22 +94,6 @@ const zh: BillingHelperContent = {
     'R2：每个 bucket 的存储量与 Class A/B 操作',
     'Durable Objects：请求量与存储占用',
   ],
-  installTitle: '安装（Chrome / Edge）',
-  installLead: '从 Chrome 网上应用店安装即可使用。想自己构建，可以到 GitHub 按仓库说明打包。',
-  installSteps: [
-    {
-      title: '从 Chrome 网上应用店安装',
-      desc: '打开商店页面，点击「添加至 Chrome」。装好后即可使用，不需要开启开发者模式。',
-    },
-    {
-      title: '打开账单页',
-      desc: '进入 Dashboard → 账单 → 可计费使用量（/{accountId}/billing/billable-usage），面板会出现在「支出摘要」下方。',
-    },
-    {
-      title: '或从 GitHub 自行构建',
-      desc: '克隆仓库后按 README 构建。打开 chrome://extensions（Edge 使用 edge://extensions），开启「开发者模式」，选择「加载已解压的扩展程序」。',
-    },
-  ],
   privacyTitle: '隐私与数据',
   privacyDesc:
     '扩展不发送任何遥测，不加载第三方脚本。账单页面板只访问 dash.cloudflare.com；可选的高级版面板使用你创建的 API 令牌访问官方 api.cloudflare.com。账单数据只用于本地计算，缓存与每日快照保存在 chrome.storage 中，最多保留 3 个账期。',
@@ -124,12 +103,12 @@ const zh: BillingHelperContent = {
     {
       question: 'Mac 版和浏览器扩展有什么区别？',
       answer:
-        'Mac 版是独立应用，用只读 API 令牌直连 Cloudflare 官方接口，适合常驻菜单栏、汇总多个账户和接收提醒；浏览器扩展复用你在 Dashboard 的登录态，在账单页上补充免费额度、耗尽预测和按应用拆分。两者共用同一套产品目录和免费额度算法，可以单独使用，也可以一起用。',
+        '核心功能基本一致：都用只读 API 令牌自动刷新多个账户、发送预算与免费额度提醒，并用同一套算法估算账期结束总费用。区别在于运行位置：Mac 版常驻菜单栏、令牌存在钥匙串，并内置示例账户；扩展在浏览器里运行，刷新间隔可调，还附带一个不需要令牌的账单页简版面板。可以只用其中一个，也可以一起用。',
     },
     {
-      question: 'Mac 版需要什么样的 API 令牌？',
+      question: '需要什么样的 API 令牌？',
       answer:
-        '只读令牌即可：Account · Billing Read、Account · Account Settings Read 和 Zone · Zone Read。应用里的创建链接会预填这些权限，你可以再收窄到需要的账户和域名。令牌只保存在 macOS 钥匙串里。',
+        '只读令牌即可：Account · Billing Read、Account · Account Settings Read 和 Zone · Zone Read。Mac 应用和扩展里的创建链接都会预填这些权限，你可以再收窄到需要的账户和域名。令牌在 Mac 上保存在钥匙串，在扩展里保存在浏览器本地存储。',
     },
     {
       question: 'Mac 版官网下载和 App Store 版有什么不同？',
@@ -139,7 +118,7 @@ const zh: BillingHelperContent = {
     {
       question: '浏览器扩展需要创建 API Token 吗？',
       answer:
-        '不需要。账单页面板复用你当前的浏览器登录态，同源调用 Dashboard 内部接口读取账单与用量数据，安装即用；只有可选的高级版面板需要你自己创建的 API 令牌。',
+        '自动刷新、提醒和多账户都需要你创建的只读 API 令牌，和 Mac 版相同。只有账单页简版面板不需要令牌：它复用你当前的浏览器登录态，同源调用 Dashboard 内部接口。',
     },
     {
       question: '数据会被上传吗？',
@@ -166,8 +145,8 @@ const en: BillingHelperContent = {
   badge: 'Mac app + Chrome / Edge extension',
   title: 'Cloudflare',
   titleHighlight: 'Billing Usage Helper',
-  subtitle:
-    'Track account costs, trends and budget alerts from your Mac menu bar. Add the browser extension for free-tier headroom, exhaustion forecasts and per-app usage on the Billable Usage page.',
+  heroSubtitle:
+    'A Mac menu bar app and a Chrome / Edge extension with essentially the same features: refresh billing for several accounts automatically with a read-only API token, get alerted before a budget or free quota is crossed, and see an end-of-cycle estimate that accounts for free allowances and whole pricing units.',
   ctaPrimary: 'Download for Mac',
   ctaSecondary: 'Add from Chrome Web Store',
   screenshotAlt: 'Cloudflare Billing Helper panel screenshot',
@@ -187,7 +166,6 @@ const en: BillingHelperContent = {
       desc: 'KV shows 1.74 GB-months, but which namespace is consuming it? You end up clicking through every one.',
     },
   ],
-  featuresTitle: 'Six browser extension features',
   featuresSubtitle:
     'Everything is computed locally in your browser — no third-party requests are added to the billing page.',
   features: [
@@ -226,22 +204,6 @@ const en: BillingHelperContent = {
     'R2: storage and Class A/B operations per bucket',
     'Durable Objects: requests and storage per object',
   ],
-  installTitle: 'Install (Chrome / Edge)',
-  installLead: 'Install it from the Chrome Web Store. To build it yourself, follow the instructions on GitHub.',
-  installSteps: [
-    {
-      title: 'Install from the Chrome Web Store',
-      desc: 'Open the listing and choose Add to Chrome. Developer mode is not required.',
-    },
-    {
-      title: 'Open the billing page',
-      desc: 'Go to Dashboard → Billing → Billable Usage (/{accountId}/billing/billable-usage). The panel appears below the spend summary.',
-    },
-    {
-      title: 'Or build it from GitHub',
-      desc: 'Clone the repository and follow the README. Then open chrome://extensions (edge://extensions in Edge), enable Developer mode, and choose "Load unpacked".',
-    },
-  ],
   privacyTitle: 'Privacy',
   privacyDesc:
     'No telemetry and no third-party scripts. The on-page panel only talks to dash.cloudflare.com; the optional Pro dashboard uses an API token you create to call the official api.cloudflare.com. Billing data is computed locally; caches and daily snapshots live in chrome.storage and keep at most three billing periods.',
@@ -255,12 +217,12 @@ const en: BillingHelperContent = {
     {
       question: 'How is the Mac app different from the browser extension?',
       answer:
-        'The Mac app is standalone: it uses a read-only API token to call Cloudflare’s official API, so it can stay in the menu bar, combine several accounts and send alerts. The browser extension reuses your dashboard session to add free-quota, run-out and per-app details to the billing page. Both share the same product catalog and free-quota maths; use either one or both.',
+        'The core features are essentially the same: both refresh several accounts automatically with a read-only API token, send budget and free-quota alerts, and estimate the end-of-cycle total with the same engine. The difference is where they run. The Mac app lives in the menu bar, keeps its token in Keychain and includes a Sample account; the extension runs in your browser, lets you adjust the refresh interval and adds a lite panel on the billing page that needs no token. Use either one, or both.',
     },
     {
-      question: 'What API token does the Mac app need?',
+      question: 'What API token do I need?',
       answer:
-        'A read-only token with Account · Billing Read, Account · Account Settings Read and Zone · Zone Read. The link in the app pre-fills these permissions, and you can narrow it to the accounts and zones you need. The token is stored only in macOS Keychain.',
+        'A read-only token with Account · Billing Read, Account · Account Settings Read and Zone · Zone Read. The links in the Mac app and the extension pre-fill these permissions, and you can narrow the token to the accounts and zones you need. The Mac app stores it in Keychain; the extension stores it in the browser’s local storage.',
     },
     {
       question: 'How does the website download differ from the App Store edition?',
@@ -270,7 +232,7 @@ const en: BillingHelperContent = {
     {
       question: 'Does the browser extension need an API token?',
       answer:
-        'No. The on-page panel reuses your browser session and calls the dashboard’s own endpoints same-origin. Only the optional Pro dashboard uses an API token you create.',
+        'Automatic refresh, alerts and multiple accounts need a read-only API token you create, just like the Mac app. Only the lite panel on the billing page works without one: it reuses your browser session and calls the dashboard’s own endpoints same-origin.',
     },
     {
       question: 'Is my data uploaded anywhere?',

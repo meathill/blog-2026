@@ -26,38 +26,49 @@ describe('账单助手安装入口', () => {
     const { container } = render(await BillingHelperLandingPage({ params: Promise.resolve({ locale }) }));
     expect(container.querySelector(`a[href="${MACOS_DOWNLOAD_URL}"]`)).not.toBeNull();
     expect(container.querySelectorAll(`a[href="${CHROME_WEB_STORE_URL}"]`)).toHaveLength(2);
-    const install = container.querySelector('#install');
-    expect(install?.querySelector(`a[href="${CHROME_WEB_STORE_URL}"]`)).toHaveAttribute('target', '_blank');
-    expect(install?.querySelector(`a[href="${GITHUB_URL}"]`)).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(install?.querySelector('a[href*="cloudflare-billing-helper-0.2.0-chrome.zip"]')).toBeNull();
+    const extensionCard = container.querySelector('#extension');
+    expect(extensionCard?.querySelector(`a[href="${CHROME_WEB_STORE_URL}"]`)).toHaveAttribute('target', '_blank');
+    expect(extensionCard?.querySelector(`a[href="${GITHUB_URL}"]`)).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(extensionCard?.querySelector('a[href*="cloudflare-billing-helper-0.2.0-chrome.zip"]')).toBeNull();
     expect(container.querySelector(`a[href="${BMC_URL}"]`)).not.toBeNull();
     expect(container.querySelector(`a[href="${MACOS_CHECKSUM_URL}"]`)).not.toBeNull();
-    const mac = container.querySelector('#macos');
-    expect(mac).not.toBeNull();
-    expect(mac?.textContent).toContain('macOS 13');
-    expect(mac?.textContent).toContain('Apple Silicon');
-    expect(install?.textContent).toContain(locale === 'en' ? 'Chrome Web Store' : 'Chrome 网上应用店');
-    expect(install?.textContent).toContain(locale === 'en' ? 'GitHub' : '自行构建');
-    expect(install?.textContent).not.toContain(locale === 'en' ? 'Download package' : '下载安装包');
+    const macCard = container.querySelector('#macos');
+    expect(macCard).not.toBeNull();
+    expect(macCard?.textContent).toContain('macOS 13');
+    expect(macCard?.textContent).toContain('Apple Silicon');
+    expect(extensionCard?.textContent).toContain(locale === 'en' ? 'Chrome Web Store' : 'Chrome 网上应用店');
+    expect(extensionCard?.textContent).toContain(locale === 'en' ? 'GitHub' : '自行构建');
+    expect(extensionCard?.textContent).not.toContain(locale === 'en' ? 'Download package' : '下载安装包');
     expect(screen.queryByText('pnpm install', { exact: false })).not.toBeInTheDocument();
   });
 
-  it.each(['zh', 'en'])('%s 产品页渲染 Mac 板块：标题、截图、下载与 App Store 链接', async (locale) => {
+  it.each(['zh', 'en'])('%s 页面按 核心能力 → 客户端 → 简版面板 排序，含下载与商店链接及本地化截图', async (locale) => {
     const { container } = render(await BillingHelperLandingPage({ params: Promise.resolve({ locale }) }));
-    const { mac } = getBillingHelperMacContent(locale);
-    const macSection = container.querySelector('#macos');
-    expect(macSection).not.toBeNull();
-    expect(macSection?.textContent).toContain(mac.title);
-    expect(macSection?.textContent).toContain(mac.installTitle);
-    const screenshot = `/images/cloudflare-billing-helper/macos-overview-${locale === 'en' ? 'en' : 'zh'}.png`;
-    expect(macSection?.querySelector(`img[src="${screenshot}"]`)).toHaveAttribute('alt', mac.screenshotAlt);
-    const appStoreLink = macSection?.querySelector(`a[href="${getMacAppStoreUrl(locale)}"]`);
+    const { core, clients, panel } = getBillingHelperMacContent(locale);
+    const headings = Array.from(container.querySelectorAll('h2')).map((heading) => heading.textContent);
+    const coreIndex = headings.indexOf(core.title);
+    const clientsIndex = headings.indexOf(clients.title);
+    const panelIndex = headings.indexOf(panel.title);
+    expect(coreIndex).toBeGreaterThanOrEqual(0);
+    expect(clientsIndex).toBeGreaterThan(coreIndex);
+    expect(panelIndex).toBeGreaterThan(clientsIndex);
+    const appStoreLink = container.querySelector(`a[href="${getMacAppStoreUrl(locale)}"]`);
     expect(appStoreLink).not.toBeNull();
     expect(appStoreLink).toHaveAttribute('target', '_blank');
     expect(appStoreLink).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(macSection?.querySelector(`a[href="${MACOS_DOWNLOAD_URL}"]`)).not.toBeNull();
-    expect(macSection?.querySelector(`a[href="${MACOS_CHECKSUM_URL}"]`)).not.toBeNull();
-    expect(macSection?.textContent).toContain(locale === 'en' ? 'Mac App Store' : 'App Store');
+    expect(container.querySelector(`a[href="${MACOS_DOWNLOAD_URL}"]`)).not.toBeNull();
+    expect(container.querySelector(`a[href="${MACOS_CHECKSUM_URL}"]`)).not.toBeNull();
+    expect(container.querySelector(`a[href="${CHROME_WEB_STORE_URL}"]`)).not.toBeNull();
+    expect(container.querySelector(`a[href="${GITHUB_URL}"]`)).not.toBeNull();
+    const suffix = locale === 'en' ? 'en' : 'zh';
+    expect(
+      container.querySelector(`img[src="/images/cloudflare-billing-helper/macos-overview-${suffix}.png"]`),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(`img[src="/images/cloudflare-billing-helper/extension-dashboard-${suffix}.png"]`),
+    ).not.toBeNull();
+    const renamedFaq = locale === 'en' ? 'What API token do I need?' : '需要什么样的 API 令牌？';
+    expect(container.textContent).toContain(renamedFaq);
   });
 
   it.each(['zh', 'en'])('%s 推荐入口链接到完整产品页，不跳到 GitHub', (locale) => {

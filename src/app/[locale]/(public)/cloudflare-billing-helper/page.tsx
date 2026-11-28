@@ -1,6 +1,9 @@
 import { CheckIcon, CoffeeIcon, DownloadIcon, GithubIcon, LockIcon, PuzzleIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import Clients from '@/components/billing-helper/clients';
+import CoreFeatures from '@/components/billing-helper/core-features';
+import ExtensionDetail from '@/components/billing-helper/extension-detail';
 import ExtensionSection from '@/components/billing-helper/extension-section';
 import MacSection from '@/components/billing-helper/mac-section';
 import JsonLd from '@/components/JsonLd';
@@ -35,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `${content.title} ${content.titleHighlight}`;
   return {
     title,
-    description: content.subtitle,
+    description: content.heroSubtitle,
     alternates: {
       canonical,
       languages: { zh: zhUrl, en: enUrl, 'x-default': zhUrl },
@@ -45,7 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     openGraph: {
       title,
-      description: content.subtitle,
+      description: content.heroSubtitle,
       url: canonical,
       type: 'website',
       locale: locale === 'en' ? 'en_US' : 'zh_CN',
@@ -107,7 +110,7 @@ export default async function BillingHelperLandingPage({ params }: PageProps) {
           </span>
         </h1>
         <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-[var(--text-secondary)]">
-          {content.subtitle}
+          {content.heroSubtitle}
         </p>
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
           <a
@@ -129,6 +132,14 @@ export default async function BillingHelperLandingPage({ params }: PageProps) {
         </div>
       </header>
 
+      <CoreFeatures locale={locale} />
+
+      <Clients locale={locale} />
+
+      <MacSection locale={locale} />
+
+      <ExtensionDetail locale={locale} />
+
       {/* 痛点 */}
       <section className="mx-auto mt-20 max-w-5xl">
         <h2 className="mb-8 text-center text-2xl font-bold md:text-3xl">{content.problemTitle}</h2>
@@ -144,8 +155,6 @@ export default async function BillingHelperLandingPage({ params }: PageProps) {
           ))}
         </div>
       </section>
-
-      <MacSection locale={locale} />
 
       <ExtensionSection locale={locale} />
 

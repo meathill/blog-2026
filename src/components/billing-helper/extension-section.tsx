@@ -2,34 +2,30 @@ import {
   AlarmClockIcon,
   BoxesIcon,
   GaugeIcon,
-  GithubIcon,
   LayersIcon,
-  PuzzleIcon,
   ShieldCheckIcon,
   SparklesIcon,
   TrendingUpIcon,
   WalletIcon,
 } from 'lucide-react';
-import { GITHUB_URL, getBillingHelperContent } from '@/lib/billing-helper';
+import { getBillingHelperContent } from '@/lib/billing-helper';
 import { getBillingHelperMacContent } from '@/lib/billing-helper-mac';
-import { CHROME_WEB_STORE_URL, getBillingHelperReleaseContent } from '@/lib/billing-helper-release';
 
 const FEATURE_ICONS = [GaugeIcon, AlarmClockIcon, WalletIcon, LayersIcon, TrendingUpIcon, ShieldCheckIcon];
 
 export default function ExtensionSection({ locale }: { locale: string }) {
   const content = getBillingHelperContent(locale);
-  const release = getBillingHelperReleaseContent(locale);
-  const { extension } = getBillingHelperMacContent(locale);
+  const { panel } = getBillingHelperMacContent(locale);
 
   return (
-    <section id="extension" className="mt-20">
+    <section className="mt-20">
       <div className="mx-auto max-w-3xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-600/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-          <PuzzleIcon size={14} aria-hidden="true" />
-          {extension.badge}
+          <SparklesIcon size={14} aria-hidden="true" />
+          {panel.badge}
         </span>
-        <h2 className="mt-4 text-2xl font-bold md:text-3xl">{extension.title}</h2>
-        <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{extension.lead}</p>
+        <h2 className="mt-4 text-2xl font-bold md:text-3xl">{panel.title}</h2>
+        <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{panel.lead}</p>
       </div>
 
       {/* 截图 */}
@@ -47,15 +43,15 @@ export default function ExtensionSection({ locale }: { locale: string }) {
         <figcaption className="mt-3 text-center text-sm text-muted-foreground">{content.screenshotCaption}</figcaption>
       </figure>
 
-      {/* 功能 */}
+      {/* 简版面板能力 */}
       <div className="mx-auto mt-20 max-w-5xl">
         <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold md:text-3xl">{content.featuresTitle}</h2>
+          <h2 className="text-2xl font-bold md:text-3xl">{panel.featuresTitle}</h2>
           <p className="mt-3 text-[var(--text-secondary)]">{content.featuresSubtitle}</p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {content.features.map((feature, index) => {
-            const Icon = FEATURE_ICONS[index] ?? SparklesIcon;
+            const Icon = FEATURE_ICONS[index];
             return (
               <div key={feature.title} className="rounded-xl border border-border bg-card p-6">
                 <div className="mb-4 inline-flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md">
@@ -85,45 +81,6 @@ export default function ExtensionSection({ locale }: { locale: string }) {
             ))}
           </ul>
         </div>
-      </div>
-
-      {/* 安装 */}
-      <div id="install" className="mx-auto mt-20 max-w-3xl scroll-mt-24">
-        <h2 className="mb-3 text-center text-2xl font-bold md:text-3xl">{content.installTitle}</h2>
-        <p className="mb-6 text-center text-[var(--text-secondary)]">{content.installLead}</p>
-        <div className="mb-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
-          <a
-            href={CHROME_WEB_STORE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-3 text-center font-semibold text-amber-50 transition-colors hover:bg-amber-800"
-          >
-            <PuzzleIcon size={18} aria-hidden="true" />
-            {release.extensionStore}
-          </a>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold transition-colors hover:bg-muted"
-          >
-            <GithubIcon size={18} aria-hidden="true" />
-            {release.extensionGithub}
-          </a>
-        </div>
-        <ol className="space-y-4">
-          {content.installSteps.map((step, index) => (
-            <li key={step.title} className="flex gap-4 rounded-xl border border-border bg-card p-5">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300">
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="mb-1 font-semibold">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{step.desc}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );
