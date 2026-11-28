@@ -3,7 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import BillingHelperLandingPage from '@/app/[locale]/(public)/cloudflare-billing-helper/page';
 import BillingHelperEntry from '@/components/billing-helper-entry';
 import { GITHUB_URL } from '@/lib/billing-helper';
-import { BMC_URL, CHROME_WEB_STORE_URL, MACOS_CHECKSUM_URL, MACOS_DOWNLOAD_URL } from '@/lib/billing-helper-release';
+import { getBillingHelperMacContent } from '@/lib/billing-helper-mac';
+import {
+  BMC_URL,
+  CHROME_WEB_STORE_URL,
+  getMacAppStoreUrl,
+  MACOS_CHECKSUM_URL,
+  MACOS_DOWNLOAD_URL,
+} from '@/lib/billing-helper-release';
 
 vi.mock('next-intl/server', () => ({
   setRequestLocale: vi.fn(),
@@ -33,6 +40,24 @@ describe('账单助手安装入口', () => {
     expect(install?.textContent).toContain(locale === 'en' ? 'GitHub' : '自行构建');
     expect(install?.textContent).not.toContain(locale === 'en' ? 'Download package' : '下载安装包');
     expect(screen.queryByText('pnpm install', { exact: false })).not.toBeInTheDocument();
+  });
+
+  it.each(['zh', 'en'])('%s 产品页渲染 Mac 板块：标题、截图、下载与 App Store 链接', async (locale) => {
+    const { container } = render(await BillingHelperLandingPage({ params: Promise.resolve({ locale }) }));
+    const { mac } = getBillingHelperMacContent(locale);
+    const macSection = container.querySelector('#macos');
+    expect(macSection).not.toBeNull();
+    expect(macSection?.textContent).toContain(mac.title);
+    expect(macSection?.textContent).toContain(mac.installTitle);
+    const screenshot = `/images/cloudflare-billing-helper/macos-overview-${locale === 'en' ? 'en' : 'zh'}.png`;
+    expect(macSection?.querySelector(`img[src="${screenshot}"]`)).toHaveAttribute('alt', mac.screenshotAlt);
+    const appStoreLink = macSection?.querySelector(`a[href="${getMacAppStoreUrl(locale)}"]`);
+    expect(appStoreLink).not.toBeNull();
+    expect(appStoreLink).toHaveAttribute('target', '_blank');
+    expect(appStoreLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(macSection?.querySelector(`a[href="${MACOS_DOWNLOAD_URL}"]`)).not.toBeNull();
+    expect(macSection?.querySelector(`a[href="${MACOS_CHECKSUM_URL}"]`)).not.toBeNull();
+    expect(macSection?.textContent).toContain(locale === 'en' ? 'Mac App Store' : 'App Store');
   });
 
   it.each(['zh', 'en'])('%s 推荐入口链接到完整产品页，不跳到 GitHub', (locale) => {

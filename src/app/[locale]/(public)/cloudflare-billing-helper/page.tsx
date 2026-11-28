@@ -1,21 +1,8 @@
-import {
-  AlarmClockIcon,
-  BoxesIcon,
-  CheckIcon,
-  CoffeeIcon,
-  DownloadIcon,
-  GaugeIcon,
-  GithubIcon,
-  LayersIcon,
-  LockIcon,
-  PuzzleIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
-  TrendingUpIcon,
-  WalletIcon,
-} from 'lucide-react';
+import { CheckIcon, CoffeeIcon, DownloadIcon, GithubIcon, LockIcon, PuzzleIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import ExtensionSection from '@/components/billing-helper/extension-section';
+import MacSection from '@/components/billing-helper/mac-section';
 import JsonLd from '@/components/JsonLd';
 import { Link } from '@/i18n/routing';
 import { GITHUB_URL, getBillingHelperContent } from '@/lib/billing-helper';
@@ -23,9 +10,7 @@ import {
   BMC_URL,
   CHROME_WEB_STORE_URL,
   getBillingHelperReleaseContent,
-  MACOS_CHECKSUM_URL,
   MACOS_DOWNLOAD_URL,
-  MACOS_VERSION,
 } from '@/lib/billing-helper-release';
 import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/constants';
 import { buildBreadcrumbJsonLd, buildFaqJsonLd } from '@/lib/seo/jsonld';
@@ -68,8 +53,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
   };
 }
-
-const FEATURE_ICONS = [GaugeIcon, AlarmClockIcon, WalletIcon, LayersIcon, TrendingUpIcon, ShieldCheckIcon];
 
 export default async function BillingHelperLandingPage({ params }: PageProps) {
   const { locale } = await params;
@@ -146,43 +129,6 @@ export default async function BillingHelperLandingPage({ params }: PageProps) {
         </div>
       </header>
 
-      <section
-        id="macos"
-        className="mx-auto mt-14 max-w-3xl scroll-mt-24 rounded-xl border border-border bg-card p-6 md:p-8"
-      >
-        <h2 className="mb-3 text-2xl font-bold">{release.macTitle}</h2>
-        <p className="text-[var(--text-secondary)]">{release.macDescription}</p>
-        <p className="mt-3 text-sm font-medium text-muted-foreground">
-          {release.requirements} · v{MACOS_VERSION}
-        </p>
-        <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">{release.macInstall}</p>
-        <a
-          href={MACOS_DOWNLOAD_URL}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-700 px-5 py-3 font-semibold text-amber-50 transition-colors hover:bg-amber-800"
-        >
-          <DownloadIcon size={18} aria-hidden="true" />
-          {content.ctaPrimary}
-        </a>
-        <a href={MACOS_CHECKSUM_URL} className="ml-4 inline-flex text-sm text-amber-700 underline dark:text-amber-300">
-          SHA-256
-        </a>
-      </section>
-
-      {/* 截图 */}
-      <figure className="mx-auto mt-14 max-w-5xl">
-        <div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-2 shadow-sm md:p-3">
-          <img
-            src="/images/cloudflare-billing-helper/panel.png"
-            alt={content.screenshotAlt}
-            width={2048}
-            height={1112}
-            className="h-auto w-full rounded-xl"
-            loading="eager"
-          />
-        </div>
-        <figcaption className="mt-3 text-center text-sm text-muted-foreground">{content.screenshotCaption}</figcaption>
-      </figure>
-
       {/* 痛点 */}
       <section className="mx-auto mt-20 max-w-5xl">
         <h2 className="mb-8 text-center text-2xl font-bold md:text-3xl">{content.problemTitle}</h2>
@@ -199,84 +145,9 @@ export default async function BillingHelperLandingPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* 功能 */}
-      <section className="mx-auto mt-20 max-w-5xl">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold md:text-3xl">{content.featuresTitle}</h2>
-          <p className="mt-3 text-[var(--text-secondary)]">{content.featuresSubtitle}</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {content.features.map((feature, index) => {
-            const Icon = FEATURE_ICONS[index] ?? SparklesIcon;
-            return (
-              <div key={feature.title} className="rounded-xl border border-border bg-card p-6">
-                <div className="mb-4 inline-flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md">
-                  <Icon size={20} aria-hidden="true" />
-                </div>
-                <h3 className="mb-2 font-semibold">{feature.title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{feature.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <MacSection locale={locale} />
 
-      {/* 按应用拆分 */}
-      <section className="mx-auto mt-20 max-w-5xl rounded-2xl border border-border bg-muted/30 p-6 md:p-10">
-        <div className="grid gap-8 md:grid-cols-2 md:items-center">
-          <div>
-            <h2 className="mb-4 text-2xl font-bold md:text-3xl">{content.breakdownTitle}</h2>
-            <p className="leading-relaxed text-[var(--text-secondary)]">{content.breakdownDesc}</p>
-          </div>
-          <ul className="space-y-3">
-            {content.breakdownItems.map((item) => (
-              <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
-                <BoxesIcon size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 安装 */}
-      <section id="install" className="mx-auto mt-20 max-w-3xl scroll-mt-24">
-        <h2 className="mb-3 text-center text-2xl font-bold md:text-3xl">{content.installTitle}</h2>
-        <p className="mb-6 text-center text-[var(--text-secondary)]">{content.installLead}</p>
-        <div className="mb-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
-          <a
-            href={CHROME_WEB_STORE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-3 text-center font-semibold text-amber-50 transition-colors hover:bg-amber-800"
-          >
-            <PuzzleIcon size={18} aria-hidden="true" />
-            {release.extensionStore}
-          </a>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold transition-colors hover:bg-muted"
-          >
-            <GithubIcon size={18} aria-hidden="true" />
-            {release.extensionGithub}
-          </a>
-        </div>
-        <ol className="space-y-4">
-          {content.installSteps.map((step, index) => (
-            <li key={step.title} className="flex gap-4 rounded-xl border border-border bg-card p-5">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300">
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="mb-1 font-semibold">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{step.desc}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ExtensionSection locale={locale} />
 
       {/* 隐私 */}
       <section

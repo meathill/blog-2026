@@ -1,5 +1,6 @@
 import { GITHUB_URL, getBillingHelperContent } from '@/lib/billing-helper';
-import { CHROME_WEB_STORE_URL } from '@/lib/billing-helper-release';
+import { getBillingHelperMacContent } from '@/lib/billing-helper-mac';
+import { CHROME_WEB_STORE_URL, getMacAppStoreUrl, MACOS_DOWNLOAD_URL } from '@/lib/billing-helper-release';
 import { htmlToMarkdown } from '@/lib/blog-html-to-markdown';
 import { SITE_URL } from '@/lib/constants';
 import { getLocalizedDescription, getSkillBySlug, getSkillSourceUrl } from '@/lib/skills';
@@ -128,12 +129,24 @@ export async function resolvePathMarkdown(pathname: string): Promise<string | nu
   // 2. 工具说明页：/cloudflare-billing-helper
   if (pathWithoutLocale === '/cloudflare-billing-helper') {
     const content = getBillingHelperContent(locale);
+    const { mac, extension } = getBillingHelperMacContent(locale);
     const lines: string[] = [
       `# ${content.title} ${content.titleHighlight}`,
       '',
       content.subtitle,
       '',
-      '## 核心能力',
+      `## ${mac.title}`,
+      '',
+      mac.lead,
+      '',
+      ...mac.features.map((f) => `- **${f.title}**: ${f.desc}`),
+      '',
+      `- DMG: ${MACOS_DOWNLOAD_URL}`,
+      `- Mac App Store: ${getMacAppStoreUrl(locale)}`,
+      '',
+      `## ${extension.title}`,
+      '',
+      extension.lead,
       '',
       ...content.features.map((f) => `- **${f.title}**: ${f.desc}`),
       '',

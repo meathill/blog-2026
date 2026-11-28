@@ -86,7 +86,9 @@ describe('seo/markdown-negotiation', () => {
       const markdown = await resolvePathMarkdown('/cloudflare-billing-helper');
       expect(markdown).not.toBeNull();
       expect(markdown).toContain('# Cloudflare 账单');
-      expect(markdown).toContain('核心能力');
+      expect(markdown).toContain('## 在菜单栏随时看 Cloudflare 账单');
+      expect(markdown).toContain('- DMG: https://i.meathill.com/downloads/cloudflare-billing-helper/macos/');
+      expect(markdown).toContain('- Mac App Store: https://apps.apple.com/cn/');
       expect(markdown).toContain('常见问题');
       expect(markdown).toContain(
         'https://chromewebstore.google.com/detail/cloudflare-billing-helper/lhaplnigoplpfnlbpiohjofgmieihdgd',

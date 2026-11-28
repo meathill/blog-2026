@@ -122,12 +122,28 @@ const zh: BillingHelperContent = {
   faqTitle: '常见问题',
   faqs: [
     {
+      question: 'Mac 版和浏览器扩展有什么区别？',
+      answer:
+        'Mac 版是独立应用，用只读 API 令牌直连 Cloudflare 官方接口，适合常驻菜单栏、汇总多个账户和接收提醒；浏览器扩展复用你在 Dashboard 的登录态，在账单页上补充免费额度、耗尽预测和按应用拆分。两者共用同一套产品目录和免费额度算法，可以单独使用，也可以一起用。',
+    },
+    {
+      question: 'Mac 版需要什么样的 API 令牌？',
+      answer:
+        '只读令牌即可：Account · Billing Read、Account · Account Settings Read 和 Zone · Zone Read。应用里的创建链接会预填这些权限，你可以再收窄到需要的账户和域名。令牌只保存在 macOS 钥匙串里。',
+    },
+    {
+      question: 'Mac 版官网下载和 App Store 版有什么不同？',
+      answer:
+        '两个版本功能相同：官网版的「关于」页链接到 Buy Me a Coffee，App Store 版使用 Apple 内购打赏，都不会解锁功能；App Store 版可能因审核晚几天更新。',
+    },
+    {
       question: '浏览器扩展需要创建 API Token 吗？',
-      answer: '不需要。扩展复用你当前的浏览器登录态，同源调用 Dashboard 内部接口读取账单与用量数据，安装即用。',
+      answer:
+        '不需要。账单页面板复用你当前的浏览器登录态，同源调用 Dashboard 内部接口读取账单与用量数据，安装即用；只有可选的高级版面板需要你自己创建的 API 令牌。',
     },
     {
       question: '数据会被上传吗？',
-      answer: '不会。所有计算都在你的浏览器里完成，扩展没有任何后端服务，也不会上报使用统计。',
+      answer: '不会。所有计算都在你的浏览器或 Mac 上完成，没有任何后端服务，也不会上报使用统计。',
     },
     {
       question: '为什么有些按应用拆分显示「暂无法获取」？',
@@ -136,7 +152,8 @@ const zh: BillingHelperContent = {
     },
     {
       question: '支持哪些账户？',
-      answer: '目前针对 Cloudflare Workers Paid 自助账户的「可计费使用量」页面，其他页面不会注入。',
+      answer:
+        '需要按量付费的自助账户（例如 Workers Paid）。浏览器扩展只在「可计费使用量」页面注入；Mac 版通过 Cloudflare 官方按量计费 API 读取数据。Enterprise 合同账户暂不支持。',
     },
   ],
   footerTitle: '开源在 GitHub',
@@ -236,12 +253,28 @@ const en: BillingHelperContent = {
   faqTitle: 'FAQ',
   faqs: [
     {
+      question: 'How is the Mac app different from the browser extension?',
+      answer:
+        'The Mac app is standalone: it uses a read-only API token to call Cloudflare’s official API, so it can stay in the menu bar, combine several accounts and send alerts. The browser extension reuses your dashboard session to add free-quota, run-out and per-app details to the billing page. Both share the same product catalog and free-quota maths; use either one or both.',
+    },
+    {
+      question: 'What API token does the Mac app need?',
+      answer:
+        'A read-only token with Account · Billing Read, Account · Account Settings Read and Zone · Zone Read. The link in the app pre-fills these permissions, and you can narrow it to the accounts and zones you need. The token is stored only in macOS Keychain.',
+    },
+    {
+      question: 'How does the website download differ from the App Store edition?',
+      answer:
+        'Both editions have the same features. The website edition links to Buy Me a Coffee on its About page; the App Store edition uses an Apple in-app tip. Neither unlocks features, and App Store updates may arrive a few days later because of review.',
+    },
+    {
       question: 'Does the browser extension need an API token?',
-      answer: 'No. The extension reuses your browser session and calls the dashboard’s own endpoints same-origin.',
+      answer:
+        'No. The on-page panel reuses your browser session and calls the dashboard’s own endpoints same-origin. Only the optional Pro dashboard uses an API token you create.',
     },
     {
       question: 'Is my data uploaded anywhere?',
-      answer: 'No. Everything is computed in your browser. There is no backend and no usage reporting.',
+      answer: 'No. Everything is computed in your browser or on your Mac. There is no backend and no usage reporting.',
     },
     {
       question: 'Why does some breakdown show "not available"?',
@@ -251,7 +284,7 @@ const en: BillingHelperContent = {
     {
       question: 'Which accounts are supported?',
       answer:
-        'Cloudflare Workers Paid self-serve accounts, specifically the Billable Usage page. The panel is not injected on other pages.',
+        'Pay-as-you-go self-serve accounts such as Workers Paid. The browser extension only runs on the Billable Usage page; the Mac app reads Cloudflare’s official billable-usage API. Enterprise contract accounts are not supported.',
     },
   ],
   footerTitle: 'Open source on GitHub',
