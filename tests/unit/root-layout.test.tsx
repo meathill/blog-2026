@@ -32,6 +32,11 @@ vi.mock('next/font/google', () => ({
   Inter: () => ({ className: 'font-inter' }),
 }));
 vi.mock('../../src/components/ThirdPartyScripts', () => ({ default: () => null }));
+// base-ui Toast.Portal 不支持服务端渲染，layout 静态渲染测试里换掉
+vi.mock('../../src/components/ui/toast', () => ({
+  ToastProvider: ({ children }: { children: ReactNode }) => children,
+  toastManager: { add: vi.fn(), close: vi.fn() },
+}));
 
 import RootLayout from '../../src/app/layout';
 import LocaleLayout, { generateMetadata } from '../../src/app/[locale]/layout';

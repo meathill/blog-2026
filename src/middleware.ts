@@ -36,6 +36,34 @@ const GONE_SLUGS = new Set(['gitbook-webpack-for-multi-pages', 'posts/gitbook-we
 // posts/[...slug] 的 getMediaBySlug 回退必然落空，直接 410 不再 301 转一圈。
 const GONE_ATTACHMENT_PATTERN = /^img_\d+$/i;
 
+// Issue #20：信息页旧路径别名。与 LEGACY_REDIRECT_MAP 的区别：
+// 信息页有英文版，命中时保留 /en locale 前缀；博客旧链一律归一到中文。
+const INFO_PAGE_ALIASES: Record<string, string> = {
+  'privacy-policy': 'privacy',
+  'legal/privacy': 'privacy',
+  'terms-of-service': 'terms',
+  tos: 'terms',
+  'legal/terms': 'terms',
+  'terms-of-use': 'terms',
+  'terms-and-conditions': 'terms',
+  contact: 'about',
+  'contact-us': 'about',
+  'posts/about': 'about',
+};
+
+function resolveInfoPageAlias(pathname: string): string | null {
+  const { locale, content } = getLocaleAndContent(pathname);
+  const normalized = content
+    .toLowerCase()
+    .replace(/\/+$/, '')
+    .replace(/\.html$/, '');
+  const target = INFO_PAGE_ALIASES[normalized];
+  if (!target) {
+    return null;
+  }
+  return locale === 'en' ? `/en/${target}` : `/${target}`;
+}
+
 function resolveDeletedLegacy(contentSegments: string[]): 'gone' | string | null {
   const normalized = contentSegments
     .join('/')
@@ -118,6 +146,16 @@ export default async function middleware(req: NextRequest) {
       // Issue #19：旧文章继任映射目标均属博客文章，无英文版，
       // 无论请求来源是否带 /en 前缀，一律直达中文 canonical，消除 301 重定向链
       return NextResponse.redirect(buildLegacyRedirectUrl(req, `/${resolved}`), 301);
+    }
+  }
+
+  // Issue #20：信息页别名（privacy/contact）。位于 Issue #19 的 /en 去前缀规则之前，
+  // /en/posts/about → /en/about 一跳到位，不再先被剥成 /posts/about 再跳一次。
+  {
+    const infoTarget = resolveInfoPageAlias(pathname);
+    if (infoTarget) {
+      // 不用 nextUrl.clone()：NextURL 会记住请求末尾的 /，/contact/ 会跳成 /about/
+      return NextResponse.redirect(new URL(infoTarget, req.url), 301);
     }
   }
 

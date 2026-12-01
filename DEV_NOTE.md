@@ -72,6 +72,7 @@
 ### 性能优化 (Web Vitals)
 
 - **第三方脚本**：Google Adsense/GA 等脚本在 `ThirdPartyScripts` 组件中延迟加载。在用户滚动超过首屏或空闲时才注入。
+- **GDPR 同意（Issue #20）**：GA init 内联脚本里 `gtag('consent','default')`（四项 denied + `region` 国家码列表 + `wait_for_update: 500`，见 `src/lib/consent.ts`）须先于 `gtag('config')` 注入；命中区域由 Google 按访问 IP 判定。同意 UI 用 Google「隐私权和消息」CMP（认证 CMP，TCF）——在 AdSense 后台配置发布，它随 adsbygoogle.js 下发，因此只出现在投放广告的页面，并自动在页面上加「隐私和 Cookie 设置」撤回入口；如需手动触发可用 `googlefc.callbackQueue.push(googlefc.showRevocationMessage)`。**不要自己按同意状态拦截 AdSense 加载**——adsbygoogle.js 不加载，CMP 永远不会出现。
 - **图片加载**：全站 `next/image` 使用自定义 `image-loader.ts`，对接 Cloudflare 的 `/cdn-cgi/image/` 路径，实现边缘裁剪与格式转换。
 - **导航预取（Issue #16）**：`@/i18n/routing` 的 `Link` 默认 `prefetch={false}`。主导航和品牌链到 `/`、`/about`、`/skills`、`/app`（含 `/en`）的 RSC 预取占了 Workers CPU。需要预取时显式传 `prefetch={true}`。代码里没有 `router.prefetch`。
 - **OG 边缘缓存（Issue #16）**：`next.config` 的 `Cloudflare-CDN-Cache-Control: no-store` 排除 `/api/og/*`（这条头优先于 `Cache-Control`）。成功图由 `ogImageHeaders` 写 `max-age=86400`；404 和 `?refresh=1` 为 `no-store`。Workers cache key 含查询串，不同 slug 不会撞车。
@@ -388,7 +389,8 @@ return new Response(transformed.image(), {
 
 ### 博客内容 en 版整体停输出 + 信息页双语化（2026-11-04）
 
-- **多语言边界定案**：博客内容（posts/category/tag/search）无英文版，`/en` 形态在 middleware 一律 301 归一（正则 `/^\/en\/(?:posts|category|tag|search)(?:\/|$)/`）；信息页（首页/about/app/skills/tech/solutions/billing-helper/friend）保留 en 并做好双语。sitemap 中 `/en/posts`、`/en/category` 条目不再输出；category/tag/search 页面 canonical 恒指中文。
+- **多语言边界定案**：博客内容（posts/category/tag/search）无英文版，`/en` 形态在 middleware 一律 301 归一（正则 `/^\/en\/(?:posts|category|tag|search)(?:\/|$)/`）；信息页（首页/about/app/skills/tech/solutions/billing-helper/friend/privacy/terms）保留 en 并做好双语。sitemap 中 `/en/posts`、`/en/category` 条目不再输出；category/tag/search 页面 canonical 恒指中文。
+- **旧路径别名两表分工**：信息页旧路径放 `INFO_PAGE_ALIASES`（Issue #20），命中时保留 locale（/en/contact → /en/about）；博客旧链放 `LEGACY_REDIRECT_MAP`，一律归一中文。新增顶层路由须同步 `middleware-helpers.ts` 的 `TOP_LEVEL_ROUTES` 与 `wordpress/content.ts` 里的同名 Set，否则路径被 catch-all 301 到 /posts/*、正文链接被改写。另外 NextURL 会记住请求路径的 trailingSlash 并在序列化时补回，定向到无尾斜杠的 canonical 时用 `new URL(target, req.url)`，不要 `nextUrl.clone()`。
 - **双语模式沿用两条既有路径**：纯 UI 文案进 `messages/zh.json` + `en.json`（新增 About/PostCard/NotFound/AwesomeComment ns）；策展数据用 `Localized {zh, en}` 字段（tech/solutions/skills/tools/billing-helper，全齐）。apps 正文走 D1 `app_translations`（en 行由 `scripts/sync-app-translations.ts` upsert，数据在 `scripts/app-translations-en.ts`，AI 起草、用户审校后可重跑覆盖——幂等，基于 UNIQUE(app_id, locale)）。
 - **client 组件的 next-intl 坑**：`[locale]/layout.tsx` 的 `NextIntlClientProvider` 只下发 `CLIENT_NAMESPACES` 白名单 ns——新增 client 侧 `useTranslations` 的组件（NotFound、AwesomeComment）必须同步加进白名单，否则 hydration 时 MISSING_MESSAGE。根级 `app/not-found.tsx`（非法 locale 的 404，自带 `<html>`、在 provider 之外）需自备最小 messages（`zhMessages.NotFound`）。
 - **vitest 与 next-intl**：测试直接 import 带 `useTranslations`/本地 `Link` 的组件会因 next-intl ESM 解析失败挂掉，统一 `vi.mock('next-intl')` + `vi.mock('next-intl/navigation')`；async server component 在测试里直接 `render(await Component(props))`。

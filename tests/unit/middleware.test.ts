@@ -419,6 +419,62 @@ describe('Middleware', () => {
     expect(mockIntlMiddleware).toHaveBeenCalledTimes(2);
   });
 
+  // Issue #20：法律/联系页旧路径 301→404 修复。
+  // 信息页有英文版，别名解析保留 /en 前缀（区别于 LEGACY_REDIRECT_MAP 一律归一中文）。
+  describe('Issue #20 信息页别名', () => {
+    it.each([
+      ['/privacy-policy', '/privacy'],
+      ['/legal/privacy', '/privacy'],
+      ['/privacy-policy.html', '/privacy'],
+      ['/terms-of-service', '/terms'],
+      ['/tos', '/terms'],
+      ['/legal/terms', '/terms'],
+      ['/terms-of-use', '/terms'],
+      ['/terms-and-conditions', '/terms'],
+      ['/contact', '/about'],
+      ['/contact-us', '/about'],
+      ['/contact/', '/about'],
+      ['/CONTACT', '/about'],
+      ['/zh/contact', '/about'],
+      ['/posts/about', '/about'],
+      ['/en/privacy-policy', '/en/privacy'],
+      ['/en/legal/privacy', '/en/privacy'],
+      ['/en/tos', '/en/terms'],
+      ['/en/contact', '/en/about'],
+      ['/en/posts/about', '/en/about'],
+    ])('%s 应 301 到 %s，不进入 intlMiddleware', async (path, target) => {
+      const res = await middleware(new NextRequest(new URL(path, BASE_URL)));
+
+      expect(res?.status).toBe(301);
+      expect(res?.headers.get('Location')).toBe(`${BASE_URL}${target}`);
+      expect(mockIntlMiddleware).not.toHaveBeenCalled();
+    });
+
+    it('别名 301 丢弃 query', async () => {
+      const res = await middleware(new NextRequest(new URL('/contact?utm_source=x', BASE_URL)));
+
+      expect(res?.status).toBe(301);
+      expect(res?.headers.get('Location')).toBe(`${BASE_URL}/about`);
+      expect(mockIntlMiddleware).not.toHaveBeenCalled();
+    });
+
+    it.each(['/privacy', '/en/privacy', '/zh/privacy', '/terms', '/en/terms'])(
+      '%s 交给 intlMiddleware，不重定向',
+      async (path) => {
+        const req = new NextRequest(new URL(path, BASE_URL));
+        await middleware(req);
+        expect(mockIntlMiddleware).toHaveBeenCalledWith(req);
+      },
+    );
+
+    it('回归：/img_0223 仍返回 410', async () => {
+      const res = await middleware(new NextRequest(new URL('/img_0223', BASE_URL)));
+
+      expect(res?.status).toBe(410);
+      expect(mockIntlMiddleware).not.toHaveBeenCalled();
+    });
+  });
+
   // --- 新增用例：attachment_id ---
 
   it('should return 404 for ?attachment_id when fetch fails', async () => {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
+import { buildConsentDefaultScript } from '@/lib/consent';
 
 const DEFAULT_DELAY_MS = 4000;
 const HOME_ANALYTICS_DELAY_MS = 6000;
@@ -186,6 +187,7 @@ export default function ThirdPartyScripts() {
           <Script id="google-analytics-init" strategy="afterInteractive">
             {`window.dataLayer = window.dataLayer || [];
 function gtag(){window.dataLayer.push(arguments);}
+${buildConsentDefaultScript()}
 gtag('js', new Date());
 gtag('config', '${process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID}');`}
           </Script>

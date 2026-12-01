@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import ThirdPartyScripts from '@/components/ThirdPartyScripts';
+import { ToastProvider } from '@/components/ui/toast';
 import { routing } from '@/i18n/routing';
 import { buildRootMetadata } from '@/lib/seo/root-metadata';
 
@@ -57,7 +58,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
       <body className={`antialiased ${inter.className}`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          {/* Issue #20：ToastProvider 挂载后 AwesomeComment 的 toast 才可见 */}
+          <ToastProvider>{children}</ToastProvider>
         </NextIntlClientProvider>
         <ThirdPartyScripts />
       </body>

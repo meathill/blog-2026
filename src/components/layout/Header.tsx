@@ -16,7 +16,7 @@ export default async function Header({ navItems }: HeaderProps) {
     <Link
       href="/"
       prefetch={false}
-      className="text-xl font-bold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
+      className="whitespace-nowrap text-lg sm:text-xl font-bold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
     >
       Meathill Studio
     </Link>

@@ -130,8 +130,8 @@ describe('Sitemap Generator', () => {
     const post1 = result.find((item) => item.url === `${SITE_URL}/posts/cat-1/post-1`);
     expect(post1?.lastModified).toEqual(new Date('2023-02-01'));
 
-    // 静态 12 条中 /posts 无 en：11×2 + 1；文章 3 + 分类/应用/skill 各 2，其中分类无 en（博客内容）= 31
-    expect(result.length).toBe(31);
+    // 静态 14 条中 /posts 无 en：13×2 + 1；文章 3 + 分类/应用/skill 各 2，其中分类无 en（博客内容）= 35
+    expect(result.length).toBe(35);
     for (const path of ['/friend', '/en/friend']) {
       expect(result).toEqual(
         expect.arrayContaining([
@@ -147,6 +147,26 @@ describe('Sitemap Generator', () => {
           }),
         ]),
       );
+    }
+
+    // Issue #20：/privacy、/terms 双语条目，expandEnEntries 自动补 /en 版
+    for (const path of ['/privacy', '/terms']) {
+      for (const url of [path, `/en${path}`]) {
+        expect(result).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              url: `${SITE_URL}${url}`,
+              alternates: {
+                languages: {
+                  zh: `${SITE_URL}${path}`,
+                  en: `${SITE_URL}/en${path}`,
+                  'x-default': `${SITE_URL}${path}`,
+                },
+              },
+            }),
+          ]),
+        );
+      }
     }
 
     // /tech 频道页应出现在 sitemap 中，带正确 zh/en alternates
@@ -294,8 +314,8 @@ describe('Sitemap Generator', () => {
     const result = await sitemap();
 
     // Should distinctively return just static pages + mocked skills (which is 1 skill)
-    // 静态 12 条（含友链）中 /posts 无 en，加 1 个 skill 的双语页面：11×2 + 1 + 1×2 = 25
-    expect(result.length).toBe(25);
+    // 静态 14 条（含友链、privacy、terms）中 /posts 无 en，加 1 个 skill 的双语页面：13×2 + 1 + 1×2 = 29
+    expect(result.length).toBe(29);
     expect(result).toEqual(expect.arrayContaining([expect.objectContaining({ url: SITE_URL })]));
   });
 });

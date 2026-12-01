@@ -133,7 +133,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </div>
 
           {/* Social Links */}
-          <div className="flex items-center justify-center gap-4 mt-8">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8">
             {socialLinks.map((link) => (
               <a
                 key={link.href}

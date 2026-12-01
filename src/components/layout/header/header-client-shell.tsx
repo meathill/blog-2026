@@ -50,11 +50,11 @@ export default function HeaderClientShell({
       )}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           {brand}
           {desktopNav}
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             {searchButton}
             <button
               type="button"

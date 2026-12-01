@@ -139,6 +139,8 @@
   "Footer": {
     "billing_helper": "Cloudflare Billing Helper",
     "friends": "Friends",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
     "brand_desc": "Meathill LLC — a one-person studio with 20+ years of full-stack experience, delivering Cloudflare, AI, and cross-platform projects remotely.",
     "quick_links": "Quick Links",
     "archives": "Archives",

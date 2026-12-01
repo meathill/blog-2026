@@ -152,6 +152,32 @@ export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
         },
       },
     },
+    {
+      url: `${SITE_URL}/privacy`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.3,
+      alternates: {
+        languages: {
+          zh: `${SITE_URL}/privacy`,
+          en: `${SITE_URL}/en/privacy`,
+          'x-default': `${SITE_URL}/privacy`,
+        },
+      },
+    },
+    {
+      url: `${SITE_URL}/terms`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.3,
+      alternates: {
+        languages: {
+          zh: `${SITE_URL}/terms`,
+          en: `${SITE_URL}/en/terms`,
+          'x-default': `${SITE_URL}/terms`,
+        },
+      },
+    },
   ];
 
   // 获取所有分类

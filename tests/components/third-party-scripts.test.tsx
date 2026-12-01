@@ -60,6 +60,7 @@ describe('ThirdPartyScripts', () => {
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it('应正确判断 admin / 首页 / 广告投放路径', () => {
@@ -192,5 +193,25 @@ describe('ThirdPartyScripts', () => {
     });
 
     expect(document.querySelector('ins.adsbygoogle')).toBeNull();
+  });
+
+  // Issue #20：GA init 里 consent default 必须先于 js/config（EEA/UK/CH 由 Google 按 IP 默认 denied，
+  // 同意 UI 由 AdSense 携带的 Google CMP 提供，本站不拦截 adsbygoogle.js 加载）
+  it('GA init 脚本中 consent default 必须先于 gtag config', () => {
+    currentPathname = '/en/posts/css/example';
+    render(<ThirdPartyScripts />);
+
+    act(() => {
+      window.dispatchEvent(new Event('pointerdown'));
+      vi.runAllTimers();
+    });
+
+    const initScript = document.querySelector('#google-analytics-init');
+    expect(initScript).toBeInTheDocument();
+    const code = initScript?.textContent ?? '';
+    const consentDefaultIndex = code.indexOf(`gtag('consent','default'`);
+    const configIndex = code.indexOf(`gtag('config'`);
+    expect(consentDefaultIndex).toBeGreaterThan(-1);
+    expect(configIndex).toBeGreaterThan(consentDefaultIndex);
   });
 });

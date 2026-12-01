@@ -1,5 +1,14 @@
 # WIP (Work In Progress)
 
+## 2026-12-01 Issue #20 法律/联系路径 301→404
+
+- [x] middleware 新增 `INFO_PAGE_ALIASES`：/privacy-policy、/legal/privacy、/contact(-us)、/posts/about 等 301 到 /privacy、/about，保留 /en 前缀一跳到位
+- [x] 新建双语 /privacy 真实页面（`src/lib/privacy-policy.ts` 文案），同步 footer、messages、sitemap
+- [x] 新建双语 /terms 页（复用 `legal-page.ts` + `LegalPage` 组件），privacy 文案修订（评论/站内搜索/数据跨境节）；terms 旧路径别名进 `INFO_PAGE_ALIASES`
+- [x] GA init 注入 Consent Mode v2 default（EEA/UK/CH denied）
+- [ ] 用户在 AdSense 后台「隐私权和消息」创建并发布欧洲法规（GDPR）消息
+- [ ] 部署（需用户确认）后：按 issue 清单 curl 冒烟、检查 /privacy canonical/robots 无 noindex、IndexNow 提交 /privacy、/en/privacy、/terms、/en/terms
+
 ## 2026-11-12 ISR 降本：memoryQueue 替换 DO、去掉 regional cache、TTL 30 天
 
 - [x] 代码、测试、文档已提交（504d10a）；745 测试 / typecheck / build / dry-run 通过

@@ -42,6 +42,12 @@ export default async function Footer({ navItems }: FooterProps) {
         <Link href="/friend" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)]">
           {t('friends')}
         </Link>
+        <Link href="/privacy" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)]">
+          {t('privacy')}
+        </Link>
+        <Link href="/terms" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)]">
+          {t('terms')}
+        </Link>
         <Link href="/cloudflare-billing-helper" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent)]">
           {t('billing_helper')}
         </Link>

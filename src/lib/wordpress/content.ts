@@ -14,6 +14,8 @@ const IMAGE_PROXY_PREFIX = '/cdn-cgi/image/fit=scale-down,format=auto,width=1200
 // 那个模块会拖进 next-intl，content 单测会挂。
 const TOP_LEVEL_ROUTES = new Set([
   'about',
+  'privacy',
+  'terms',
   'app',
   'skills',
   'solutions',

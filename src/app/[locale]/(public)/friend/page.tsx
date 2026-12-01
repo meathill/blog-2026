@@ -46,7 +46,7 @@ export default async function FriendsPage({ params }: { params: Promise<{ locale
   const t = await getTranslations({ locale, namespace: 'Friends' });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:py-20">
+    <div className="mx-auto max-w-3xl px-4 pt-24 pb-12 md:pb-20">
       <header className="mb-12">
         <h1 className="text-4xl font-bold tracking-tight text-[var(--text-primary)] md:text-5xl">{t('title')}</h1>
         <p className="mt-6 text-lg text-[var(--text-secondary)]">{t('description')}</p>
