@@ -798,3 +798,8 @@ DYNAMIC_SERVER_USAGE → wrangler dev --remote（真实绑定、不影响生产�
 - 首页推荐区、应用列表和页脚均保留产品入口，不依赖后台 featured 数量或自定义导航配置。不要只在 sitemap 中收录、却不提供可见入口。
 - 官网 Mac 包使用 BMC；App Store 包保持 StoreKit，两个渠道通过编译条件隔离。应用仓库内的 `docs/macos/build.md` 记录签名、公证和打包流程。
 - 浏览器扩展只从 Chrome Web Store 安装，官网不再提供 ZIP。需要自行构建的用户走 GitHub 仓库，按 README 打包。
+
+## WAF 反无头爬虫与 GA4 数据治理（Issue #21，2026-12-16）
+
+- **决策依据**：2026-10-06 上线的自定义 WAF 规则 `f76a424204274923bf6ed8ea4a350dbd` 硬编码了 21 个 Chrome UA 字符串；11 月中旬起爬虫 UA 池滚动到 `Chrome/145–154` 绕过该列表，导致 GA4 `meathill.com` Direct 回弹至 ~1,600–1,900/天（28 天 44,980 次、互动率 0.71%、含 `1280x1200`/`1600x1600` 无头视口）。代码侧 `ThirdPartyScripts.tsx` 与 `consent.ts` 仅单次挂载，爬虫每会话事件数精确为 `3.00`，排除重复上报。
+- **最终决策**：原地将第 5 条自定义 WAF 规则 `f76a424204274923bf6ed8ea4a350dbd` 升级为版本无关的泛化表达式（`http.host eq "meathill.com"` + `CN` + `not cf.client.bot` + `http.referer eq ""` + `Windows NT 10.0; Win64; x64` + `Chrome/`，排除 `Edg/`、`MicroMessenger`、`MQQBrowser` 及 `/robots.txt`、`/sitemap.xml`、`/llms*.txt`、`/feed.xml`、`/rss.xml`、`/favicon.*`、`/_next/`、`/api/`、`/cdn-cgi/`、`/.well-known/`），动作保持 `managed_challenge`。**不开启全 Zone 的 Free Bot Fight Mode**（避免误伤其他子域名、API 与 AI Agent），也不在前端做 JS 过滤。
