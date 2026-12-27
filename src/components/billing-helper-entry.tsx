@@ -8,7 +8,7 @@ export default function BillingHelperEntry({ locale }: { locale: string }) {
     <Link
       prefetch={false}
       href={BILLING_HELPER_PATH}
-      className="mb-8 flex items-center gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground transition-colors hover:border-amber-600"
+      className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground transition-colors hover:border-amber-600"
     >
       <PuzzleIcon size={24} className="shrink-0 text-amber-600" aria-hidden="true" />
       <div className="min-w-0 flex-1">

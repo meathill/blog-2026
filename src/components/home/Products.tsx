@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import { getCachedFeaturedApps } from '@/lib/public-apps';
 import ProductCard from '@/components/ProductCard';
-import BillingHelperEntry from '@/components/billing-helper-entry';
+import ProductEntries from '@/components/product-entries';
 
 export default async function Products() {
   const locale = await getLocale();
@@ -30,7 +30,7 @@ export default async function Products() {
           </Link>
         </div>
 
-        <BillingHelperEntry locale={locale} />
+        <ProductEntries locale={locale} />
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map(({ app, tags }) => (

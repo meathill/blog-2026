@@ -3,7 +3,7 @@ import { apps, appTranslations } from '@/db/schema';
 import { eq, desc, asc, and } from 'drizzle-orm';
 import AppCard from '@/components/AppCard';
 import ProductCard from '@/components/ProductCard';
-import BillingHelperEntry from '@/components/billing-helper-entry';
+import ProductEntries from '@/components/product-entries';
 import { getAppCoverMap, getPublicAppTagsMap, type PublicAppCardData, type PublicAppTag } from '@/lib/public-apps';
 import { Link } from '@/i18n/routing';
 import { getTranslations } from 'next-intl/server';
@@ -94,7 +94,7 @@ export default async function AppListPage({ params, searchParams }: AppListPageP
       </div>
 
       <div className="mx-auto max-w-6xl">
-        <BillingHelperEntry locale={locale} />
+        <ProductEntries locale={locale} />
       </div>
 
       {featuredApps.length > 0 && (
