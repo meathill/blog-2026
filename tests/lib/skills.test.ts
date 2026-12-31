@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getAllSkills, getLocalizedDescription, getSkillBySlug, getSkillSourceUrl } from '@/lib/skills';
+import {
+  getAllSkills,
+  getLocalizedDescription,
+  getSkillBySlug,
+  getSkillGroups,
+  getSkillSourceUrl,
+  getSkillsRepoUrl,
+} from '@/lib/skills';
 
 describe('skills 数据', () => {
   it('getAllSkills 返回非空且按 name 排序', () => {
@@ -30,10 +37,19 @@ describe('skills 数据', () => {
     expect(getLocalizedDescription(skill, 'en')).toBe(skill.description.en);
   });
 
-  it('getSkillSourceUrl 指向 meathill 仓库的 SKILL.md', () => {
+  it('getSkillSourceUrl 与 getSkillsRepoUrl 指向 meathill 仓库', () => {
     const skill = getAllSkills()[0];
     const url = getSkillSourceUrl(skill);
+    expect(getSkillsRepoUrl()).toBe('https://github.com/meathill/meathill');
     expect(url).toContain('github.com/meathill/meathill');
     expect(url).toContain(`skills/${skill.package}/${skill.slug}/SKILL.md`);
+  });
+
+  it('getSkillGroups 按预定义包顺序分组并覆盖全部 skills', () => {
+    const groups = getSkillGroups();
+    expect(groups.map((g) => g.package)).toEqual(['meathill-coding-skills', 'video-skills']);
+    expect(groups.map((g) => g.labelKey)).toEqual(['group_coding', 'group_video']);
+    const totalGrouped = groups.reduce((sum, g) => sum + g.skills.length, 0);
+    expect(totalGrouped).toBe(getAllSkills().length);
   });
 });

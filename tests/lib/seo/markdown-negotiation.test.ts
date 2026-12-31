@@ -99,5 +99,23 @@ describe('seo/markdown-negotiation', () => {
       expect(markdown).toContain('https://github.com/meathill/cloudflare-billing-helper');
       expect(markdown).not.toContain('cloudflare-billing-helper-0.2.0-chrome.zip');
     });
+
+    it('成功解析英文首页、解决方案详情页与技能详情页，未命中返回 null', async () => {
+      const enHome = await resolvePathMarkdown('/en');
+      expect(enHome).toContain('## Featured Products & Tools');
+
+      const skillMd = await resolvePathMarkdown('/en/skills/code-maintenance');
+      expect(skillMd).toContain('# code-maintenance');
+      expect(skillMd).toContain('Periodic codebase maintenance');
+      expect(await resolvePathMarkdown('/skills/non-existent-skill')).toBeNull();
+
+      const solutionMd = await resolvePathMarkdown('/solutions/cloudflare-fullstack');
+      expect(solutionMd).toContain('## 解决的痛点');
+      expect(solutionMd).toContain('## 预期成果');
+      expect(await resolvePathMarkdown('/solutions/non-existent-solution')).toBeNull();
+
+      expect(await resolvePathMarkdown('/posts/page/2')).toBeNull();
+      expect(await resolvePathMarkdown('/about')).toBeNull();
+    });
   });
 });

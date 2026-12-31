@@ -146,26 +146,21 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
         {/* Posts List */}
         <ul className="space-y-4">
-          {(() => {
-            // 当前页已知分类 slug，作为 getPostPath 的兜底（embed 缺失时仍规范）
-            const categorySlugById = new Map<number, string>();
-            rememberCategorySlug(categorySlugById, category.id, category.slug);
-            return posts.map((post) => {
-              const title = stripHtml(post.title.rendered);
-              const readingTime = calculateReadingTime(post.content.rendered);
-              const dateFormatted = formatDate(post.date);
+          {posts.map((post) => {
+            const title = stripHtml(post.title.rendered);
+            const readingTime = calculateReadingTime(post.content.rendered);
+            const dateFormatted = formatDate(post.date);
 
-              return (
-                <PostListItem
-                  key={post.id}
-                  href={getPostPath(post, categorySlugById)}
-                  title={title}
-                  dateText={dateFormatted}
-                  readingTimeText={`${readingTime} 分钟`}
-                />
-              );
-            });
-          })()}
+            return (
+              <PostListItem
+                key={post.id}
+                href={getPostPath(post, categorySlugById)}
+                title={title}
+                dateText={dateFormatted}
+                readingTimeText={`${readingTime} 分钟`}
+              />
+            );
+          })}
         </ul>
 
         {posts.length === 0 && <div className="text-center py-12 text-[var(--text-muted)]">该分类暂无文章</div>}

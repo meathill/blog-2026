@@ -6,7 +6,8 @@
     "useIgnoreFile": true
   },
   "files": {
-    "ignoreUnknown": false
+    "ignoreUnknown": false,
+    "includes": ["**", "!public/cloudflare-billing-helper/catalog.json"]
   },
   "formatter": {
     "enabled": true,

@@ -1,11 +1,10 @@
 'use server';
 
 import { getCloudflareContext } from '@opennextjs/cloudflare';
-import { after } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getAuth } from '@/lib/auth';
+import { after } from 'next/server';
+import { requireAdminSession } from '@/lib/admin-auth';
 import { type BlogMetadataAiEnv, generateBlogMetadataSuggestion } from '@/lib/blog-ai';
 import { buildBlogContentSnapshot } from '@/lib/blog-content';
 import { importBlogPostFromWordPress } from '@/lib/blog-import';
@@ -26,17 +25,17 @@ import { regeneratePostOg } from '@/lib/og/post-image';
 import { submitPostToIndexNow } from '@/lib/seo/indexnow';
 
 export async function listBlogPosts(options?: { page?: number; pageSize?: number; search?: string }) {
-  await checkAuth();
+  await requireAdminSession();
   return listBlogPostRecords(options);
 }
 
 export async function getBlogPost(id: string) {
-  await checkAuth();
+  await requireAdminSession();
   return getBlogPostRecord(id);
 }
 
 export async function importAndEditWordPressPost(wpPostId: number): Promise<void> {
-  await checkAuth();
+  await requireAdminSession();
 
   const { id } = await importBlogPostFromWordPress(wpPostId);
 
@@ -52,7 +51,7 @@ export interface BlogEditorMutationResult {
 }
 
 export async function createBlogPost(formData: FormData): Promise<BlogEditorMutationResult> {
-  await checkAuth();
+  await requireAdminSession();
 
   const payload = await parseBlogPostFormData(formData);
   const id = await createBlogPostRecord(payload);
@@ -67,7 +66,7 @@ export async function createBlogPost(formData: FormData): Promise<BlogEditorMuta
 }
 
 export async function updateBlogPost(formData: FormData): Promise<BlogEditorMutationResult> {
-  await checkAuth();
+  await requireAdminSession();
 
   const id = readRequiredString(formData, 'id', '文章 ID 缺失。');
   const payload = await parseBlogPostFormData(formData);
@@ -83,14 +82,14 @@ export async function updateBlogPost(formData: FormData): Promise<BlogEditorMuta
 }
 
 export async function deleteBlogPost(id: string): Promise<void> {
-  await checkAuth();
+  await requireAdminSession();
 
   await deleteBlogPostRecord(id);
   revalidateBlogAdminPaths(id);
 }
 
 export async function publishBlogPost(formData: FormData): Promise<BlogEditorMutationResult> {
-  await checkAuth();
+  await requireAdminSession();
 
   const { id, slug } = await saveBlogPostForPublishing(formData);
   const post = await getBlogPostRecord(id);
@@ -162,7 +161,7 @@ export async function publishBlogPost(formData: FormData): Promise<BlogEditorMut
 }
 
 export async function generateBlogMetadata(formData: FormData) {
-  await checkAuth();
+  await requireAdminSession();
 
   const title = readRequiredString(formData, 'title', '请先填写标题。');
   const locale = readOptionalString(formData, 'locale') || 'zh';
@@ -218,19 +217,6 @@ async function parseBlogPostFormData(
     markdown: content.markdown,
     html: content.html,
   };
-}
-
-async function checkAuth() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    throw new Error('Unauthorized');
-  }
-
-  return session;
 }
 
 function revalidateBlogAdminPaths(id?: string) {

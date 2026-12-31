@@ -39,14 +39,16 @@ describe('parseCatalog', () => {
   it('拒绝空数组、重复 key 和坏字段', () => {
     expect(() => parseCatalog('[]')).toThrow('非空');
     expect(() =>
-      parseCatalog(JSON.stringify([
-        { key: 'a', name: 'A', unit: 'x', family: 'r2', kind: 'gauge' },
-        { key: 'a', name: 'B', unit: 'x', family: 'r2', kind: 'gauge' },
-      ])),
+      parseCatalog(
+        JSON.stringify([
+          { key: 'a', name: 'A', unit: 'x', family: 'r2', kind: 'gauge' },
+          { key: 'a', name: 'B', unit: 'x', family: 'r2', kind: 'gauge' },
+        ]),
+      ),
     ).toThrow('重复');
-    expect(() => parseCatalog(JSON.stringify([{ key: 'a', name: 'A', unit: 'x', family: 'r2', kind: 'weird' }]))).toThrow(
-      'kind',
-    );
+    expect(() =>
+      parseCatalog(JSON.stringify([{ key: 'a', name: 'A', unit: 'x', family: 'r2', kind: 'weird' }])),
+    ).toThrow('kind');
     expect(() =>
       parseCatalog(JSON.stringify([{ key: 'a', name: 'A', unit: 'x', family: 'r2', kind: 'gauge', unitPrice: -1 }])),
     ).toThrow('unitPrice');

@@ -41,6 +41,13 @@ pnpm dev
 ## 常用命令
 
 ```bash
+# 生成 Workers 运行时类型（tsc 前置）
+pnpm run cf-typegen
+
+# 类型检查与格式化
+pnpm typecheck
+pnpm format
+
 # 构建
 pnpm build
 
@@ -52,8 +59,7 @@ pnpm test
 pnpm test:run
 pnpm test:coverage
 
-# 生成/执行 D1 迁移
-pnpm db:generate
+# 执行 D1 迁移（新增迁移请手写 migrations/NNNN_*.sql，勿运行 db:generate，详见 DEV_NOTE.md）
 pnpm db:migrate:local
 pnpm db:migrate:prod
 
@@ -71,4 +77,5 @@ pnpm deploy
 - `docs/tech-content-plan.md`：`/tech` 频道选题施工图（issue #6）
 - `docs/seo-ahrefs-2026-09.md`：Ahrefs 全域 crawl 分组治理记录（issue #11）
 - `docs/seo-sitemap-cleanup-2026-08.md`：历史 sitemap 清理盘点（issue #7）
+- `docs/cache-isr-closeout-2026-10-22.md`：两层缓存与 R2 ISR 修复收尾记录（issue #17）
 - `docs/blog-draft-*.md`：待发布博文草稿（含 Issue #12 的 `_rsc` prefetch 事故记录）

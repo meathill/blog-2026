@@ -75,4 +75,4 @@ pnpm indexnow -- /posts/<category>/<slug>
 - FAQ 区块（`<h2>常见问题（FAQ）</h2>` + `<h3>`问`<p>`答）→ 被 `extractFaq` 解析，生成 FAQPage JSON-LD。
 - 延伸阅读 站内链接为相对路径 `/posts/{category}/{slug}`，与站点规范 URL 一致。
 - 文章页另有 `RelatedPosts` 组件按标签/分类自动推荐，与本处手选 cluster 互链互补。
-- WordPress 更新后，meathill.com 经 ISR（fetch revalidate 300s / 页面 86400s）刷新。
+- WordPress 直接改库不经过本站后台发布流程，meathill.com 的公开页 ISR 与 WP 数据缓存 TTL 为 30 天（`PUBLIC_REVALIDATE_SECONDS`），批量更新后需手动清边缘/Workers 缓存或等待 TTL 自然过期。

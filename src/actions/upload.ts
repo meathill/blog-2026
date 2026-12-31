@@ -1,21 +1,12 @@
 'use server';
 
 import { getCloudflareContext } from '@opennextjs/cloudflare';
-import { getAuth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { requireAdminSession } from '@/lib/admin-auth';
 
 export async function uploadImage(formData: FormData) {
   console.log('[Upload] Starting upload...');
 
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
-    console.error('[Upload] No session found - user not authenticated');
-    throw new Error('Unauthorized');
-  }
+  const session = await requireAdminSession();
 
   console.log('[Upload] User authenticated:', session.user?.email);
 

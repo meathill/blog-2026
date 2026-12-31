@@ -567,9 +567,8 @@ WP 的 DB 在 TiDB Cloud，账单暴涨后做的收口。脚本与权限清单�
   （`systemctl list-timers wp-cron.timer` 查下次触发时间；`enable --now` 已生效，开机自启）。
   这样 WP 核心的"次要/安全版本自动后台更新"也能重新工作，理论上以后同类安全点版本
   不必再手动 SSH 介入。
-- 发布时效：边缘 wp-json 24h / feed 30d + ISR 300s——时效由 **purge-on-publish** 保证
-  （publishBlogPost 成功后自动 `purge_everything`，secret `CLOUDFLARE_PURGE_TOKEN`，
-  失败不阻断发布、toast 提醒手动 Purge Everything）。
+- 发布时效：边缘 wp-json 24h / feed 30d + 公开页 ISR 30d——时效由 **purge-on-publish** 保证
+  （`publishBlogPost` 成功后自动触发 Cloudflare `purge_everything`、`revalidateTag('wp', { expire: 0 })` 及 `after()` 内的 `ctx.cache.purge({ purgeEverything: true })`；失败不阻断发布、toast 提醒手动 Purge Everything）。
 - Worker 每次 deploy 会换 build id → ISR 缓存整体失效 → 部署后有一波回源/RU 尖峰;
   wp-json 边缘缓存(24h)能吸收大部分,属预期现象。
 
@@ -600,82 +599,13 @@ WP 的 DB 在 TiDB Cloud，账单暴涨后做的收口。脚本与权限清单�
 - **代价**：部署换 build id 后缓存全冷，每个页面第一个访客（含爬虫）要等一次完整渲染（WP 往返 2~13 次，归档/作者页首访会触发一次计数扫描）。
 - **本地验证方法**：mock WP + `opennextjs-cloudflare build` + `populateCache local` + `wrangler dev`，同一 URL 连打两次看 `x-nextjs-cache: MISS → HIT`。注意 curl 时带 `Host: localhost:<port>`，否则 host 不一致会被 OpenNext 当成外部 rewrite（中文默认语言路径会走一次自我代理并跟随重定向），结果失真。
 
-### Issue #14：公开页 ISR 与自定义缓存历史方案（2026-09-29，已于 10-09 撤销）
+### 历史缓存过渡方案索引（2026-09-29 ~ 2026-10-09，均已退场）
 
-- **现象**（修复前线上）：首页/文章 HIT 时 `s-maxage=77~270`（= 300 − 条目年龄，OpenNext `fixISRHeaders` 会减去年龄），大部分请求是 `x-nextjs-cache: STALE` 且无 Cache-Control，每次访问都后台整页重渲染。
-- **已核对的配置与框架行为**：当时 WP fetch `revalidate: 300`、导航/首页推荐应用 `unstable_cache` 900s，会把页面 revalidate 压到较短 TTL。后来统一 `PUBLIC_REVALIDATE_SECONDS`；WP 读请求全部打 `WP_CACHE_TAG`（`'wp'`）。这不能解释统一 86400s 后的频繁写入，也未单独量化对历史写入总数的贡献。
-- **历史尝试，不能当作已完成的根因修复**：未预渲染的具体路径在冷 isolate 中缺少 SharedCacheControls，Next 16 会按 1 秒回退。旧 `withStoredRevalidate` 把 lastModified 改成查询标签之前的 now。2026-10-09 直接执行实际部署包复现：tag 查询延迟 1200ms 即错误 STALE，原生后台渲染写同一页面键，同时发队列消息；热 isolate 记住 86400 后又 HIT。实际 `/_not-found` 在 manifest 中且 TTL=false，不适用这个 1 秒解释。生产正常页 274 次、两个 404 键 532/568 次日写入的逐次因果仍未证实。完整证据见 `docs/cache-investigation-2026-10-09.md`。
-  - ⚠️ 与 free-ai-api 同名方案的差异：本站 tag cache 是 D1 **next-mode**，`hasBeenRevalidated` 比较「tag 失效时间 > lastModified」，直接改 lastModified 会吞掉 revalidateTag。所以包装层先用**真实** lastModified 查 tag（失效/在 SWR 窗口就原样返回），确认没失效才改。拿不到 next-mode tag cache 时保守不改。
-- **失效**：`publishBlogPost` 在 purge_everything 之后 `revalidateTag('wp', { expire: 0 })`，失效全部 WP fetch 及依赖它的页面（文章、首页、归档、相关文章）。导航/应用变更沿用各自 tag。**WP 后台直接改文不经本站发布流程，只能等 TTL（2026-11 起 30 天）或手动发布一次/清缓存。**
-- **边缘整页缓存：Workers Cache**（https://developers.cloudflare.com/workers/cache/）。zone 的 Cache Rules / purge_everything 对 Worker 响应都无效，只能用 Worker 自己的缓存。
-  - `wrangler.jsonc` `cache.enabled: true`；入口改为 `worker.ts`（包一层 `.open-next/worker.js`，经 `alias` 引用），出口 `applyEdgeCachePolicy`（`src/lib/workers-cache.ts`）给**每个**响应写 `Cloudflare-CDN-Cache-Control`：公共 ISR HTML = `max-age=3600, stale-while-revalidate=86400` + `Cache-Tag: html`；其余一律 `no-store`（不写的话 200 默认缓存 2h、404 缓存 3min）。
-  - 可缓存条件：GET/HEAD、无查询串、白名单路径（首页/posts/category/tag/about/skills/solutions/tech，含 /en）、无 RSC/next-action/x-prerender-revalidate/Authorization 头、无 better-auth / 预览 cookie；响应 200 + text/html + `x-nextjs-cache` 为 HIT/MISS（STALE 不缓存）+ 无 Set-Cookie/private/no-store。
-  - 缓存键不含 Cookie 和请求头，且缓存在 Worker 之前查：登录用户访问公共页也会命中公共 HTML（ISR 页对所有人相同，安全）；RSC / ISR 重验证请求靠 `Vary` 隔开（DO 队列经 `WORKER_SELF_REFERENCE` 回打也会先查缓存）。
-  - **不用文档的「网关 entrypoint + 缓存 entrypoint」模式**：本站开了 smart placement，网关（不缓存）会先被调度到远端机房再查缓存，失去边缘就近命中；单 entrypoint 时缓存先于 smart placement。
-  - 边缘 TTL 不用 `s-maxage`：会禁用边缘 SWR / stale-if-error。浏览器看到的 Cache-Control 仍是 Next 的 `s-maxage=…`（浏览器不缓存）。
-  - 失效：`publishBlogPost` 在 `waitUntil` 里延迟 3s（等 revalidateTag 落盘）调 `ctx.cache.purge({ tags: ['html'] })`，不需要 API token；按 Free 档限流，失败由 max-age 1h 兜底。导航/关于页等其它后台改动**不**清边缘，最多 1h 后可见。
-  - 部署：缓存键默认含 Worker 版本，每次部署从空缓存开始（`cross_version_cache` 保持 false）。
-  - 排查：`cf-cache-status` + `x-edge-cache`（cache/bypass，本策略判定）。
-
-
-
-## R2 增量缓存临时停用（2026-10-08，历史止损方案）
-
-账号本周期 R2 Class A 免费额度已用完。线上 API 核对博客几个构建的 `site-cache`
-`PutObject` 合计约 96.70 万次，占该桶写入约 98.1%；高频 `.cache` 样本为博客 404 页面。
-`withStoredRevalidate` 只修正数值 revalidate，跳过 `revalidate=false` 的 404 条目；
-按需路径的 Next 新鲜度回退与 404 不进入整页 Workers Cache 是重复写入的排查重点，
-尚未完成全部请求路径和历史流量的根因验证。
-
-止损：`open-next.config.ts` 暂用官方 `incrementalCache: 'dummy'`，博客 Wrangler 移除
-`NEXT_INC_CACHE_R2_BUCKET` / `site-cache` 绑定，阻断 ISR / fetch 缓存对 R2 的读写。
-媒体桶 `BUCKET=blog`、D1 绑定、DO queue 与整页 Workers Cache 保留；tag cache 同时暂设
-`dummy`（无增量缓存时无需 tag store；OpenNext 1.20.4 的配置校验也不接受 dummy
-incremental cache 与 D1 tag cache 的组合）。边缘未命中的请求
-需要重新渲染和读取 WordPress / D1，CPU 与回源开销可能增加。
-
-恢复条件：在官方 Next/OpenNext 链路验证正常页面的一天 TTL、404 不写入、发布失效与队列绕过
-边缘缓存之后，再显式恢复官方缓存配置和 site-cache 绑定；不再恢复自定义时间戳包装。
-当前仍全关，不会到月末自动恢复。
-
-2026-10-09 独立调查确认：区域 lazy update 只读 R2、写 Cache API，不能直接解释 R2 PutObject；
-404 的 HTTP no-store 也不会阻止原生 ISR 首次写入。恢复须同时验证跨 isolate TTL、写入前排除 404
-（含部署上传）、segment prefetch 和 DO HEAD 绕过 Workers Cache，不能只恢复官方 R2 配置。
-
-
-已发布版本 `ff29457c-d900-443c-a215-3b696b56bbd9`。线上 API 核对 `site-cache` 绑定已移除、
-Workers Cache 保持开启；首页第二次 GET 为 `CF-Cache-Status: HIT`，真实文章 200、
-不存在文章 404。615 项测试、类型检查、格式和 Cloudflare 构建通过。
-
-
-## Wrangler / OpenNext 官方基线（2026-10-09，历史方案）
-
-以下记录仅描述 10/09 停用 R2 时的方案，已由下节 10/21 的恢复修复替代。
-
-入口采用官方 `.open-next/worker.js`，不再包 `worker.ts`，也不使用别名、自造时间戳新鲜度、
-请求级写入队列或自定义 R2 过滤 adapter。OpenNext 仅使用 `defineCloudflareConfig` 和官方 DO queue。
-Wrangler 保留业务绑定、已有 DO 迁移、官方自引用/队列绑定及 `cache.enabled: true`，
-移除自定义入口别名、Smart Placement 与额外静态资源路由选项。
-
-项目只编译 TS/TSX（allowJs=false），避免生成的 Env 引用官方入口后扫描整个生成 JS 产物；
-不再通过自定义 Worker 入口解决类型检查边界。
-
-- Workers Cache 根据 Next/OpenNext 的 Cache-Control 与 Vary 处理公开响应，命中不执行 Worker。
-- API 用 Next headers() 声明 Cloudflare-CDN-Cache-Control=no-store；登录、后台、搜索和 404
-  的 private/no-store 由 Next 产生。
-- 公开页与数据源的 revalidate 仍为 86400。当前增量/tag 缓存都是 dummy，无 site-cache 绑定，
-  因此目前没有持久 ISR；第一层边缘缓存未命中时仍需渲染。
-- 发布沿用 revalidateTag/revalidatePath，由 Next after() 调用原生
-  ctx.cache.purge({ purgeEverything: true }) 清理边缘，不再手写 tag、入口或固定延迟。
-
-历史异常尚未定位完整原因：同一构建下正常 /zh/category/js 保存 86400，却在一天内约 274 次
-PutObject，覆盖 23 小时。此前局部 1s 回退复现不能当作生产完整根因；删除原包装不代表问题已修复。
-恢复 R2 前必须在原生链路验证：正常 TTL 内不重复 put、过期刷新符合预期、404/不存在内容不写 R2、
-发布失效有效、ISR 队列请求不被 Workers Cache 截断。验证不通过则继续关闭，不再堆叠包装。
-
-本地 workerd 已验证：skills 200 + s-maxage=86400；无效 skill/solution 404 + private/no-store；
-API 显式 no-store；登录、后台、搜索 private/no-store。预览未连接生产 WordPress Access 配置，
-WP 依赖页面不算此轮成功样本，也没有模拟云端 Workers Cache 的命中层。
+- **演进背景**：早期公开数据源短 TTL（300s/900s）压低整页 revalidate；统一 `PUBLIC_REVALIDATE_SECONDS` 后，又因按需路径缺 prerender manifest 在冷 isolate 回退 1s TTL + 404 写入 R2 导致 `site-cache` Class A `PutObject` 爆量（约 96.7 万次）。10/08–10/09 曾临时切 `incrementalCache: 'dummy'` 止损并移除早期的自定义边缘缓存包装（`src/lib/workers-cache.ts`）。
+- **关键结论保留**：
+  - 边缘整页缓存直接用官方 Workers Cache（`wrangler.jsonc` `cache.enabled: true`，遵循 Next/OpenNext 响应头，命中时不执行 Worker；`cross_version_cache` 保持 `false`）。zone 的 Cache Rules / `purge_everything` 对 Worker 响应无效，发布时由 Next `after()` 调用 `ctx.cache.purge({ purgeEverything: true })` 清理边缘，同时 `revalidateTag('wp', { expire: 0 })` 失效全部 WP 数据与关联 ISR 页。
+  - **WP 后台或 CLI 直接改文不经过本站发布流程，只能等 TTL（30 天）或手动清缓存。**
+  - 完整复现矩阵与调用栈证据见 [docs/cache-investigation-2026-10-09.md](docs/cache-investigation-2026-10-09.md)。
 
 ## Issue #17：R2 ISR / Workers Cache 当前方案（2026-10-22，代码收尾）
 
@@ -753,6 +683,9 @@ DYNAMIC_SERVER_USAGE → wrangler dev --remote（真实绑定、不影响生产�
 守卫测试 tests/unit/root-not-found-guard.test.ts 锁定结构约束；instrumentation.ts 保留为常驻排障钩子。
 修复版本 9adc6812，生产全路由验证通过（含此前崩溃的全部 ISR 冷渲染路径与 404）。
 
+规则：**根级 not-found.tsx 必须保持零依赖静态渲染，任何请求时上下文（next-intl、客户端组件、
+动态 API）都不得进入**；需要国际化的 404 只能放 [locale] 段内。部署后冒烟必须访问至少一个 `●` ISR 路由（如 `/`、`/about`），不能仅凭 `ƒ` 动态路由 200 判定发布正常。
+
 ## AI 可读性与 GEO 优化治理（Issue #18，2026-11-05）
 
 来源：Ahrefs AI Discoverability 与 isitagentready.com 扫描诊断。
@@ -786,18 +719,27 @@ DYNAMIC_SERVER_USAGE → wrangler dev --remote（真实绑定、不影响生产�
 - **isitagentready.com**：由 Level 1 跃升至 **Level 3 (Agent-Readable)**；robotsTxt、sitemap、linkHeaders、robotsTxtAiRules、contentSignals、markdownNegotiation 全线 PASS。
 - **IndexNow**：完成全量 1,755 个 URL 提交（HTTP 200），覆盖 `/posts/*` 与 `/en/posts/*` 衍生 URL。
 
-
-
-规则：**根级 not-found.tsx 必须保持零依赖静态渲染，任何请求时上下文（next-intl、客户端组件、
-动态 API）都不得进入**；需要国际化的 404 只能放 [locale] 段内。
-
-## 账单助手的官网发行入口（2026-11-05）
+## 账单助手的官网发行入口与固定产品入口（2026-11-05，2026-12 更新）
 
 - Mac 安装包的版本和 R2 地址统一维护在 `src/lib/billing-helper-release.ts`。发布前先确认文件可访问且回读 SHA-256 一致，再更新官网链接。
 - Mac 安装包使用 R2 `blog` 的 `downloads/cloudflare-billing-helper/macos/` 版本化路径，经 `i.meathill.com` 提供；保留旧文件，使用不可变缓存，并提供同路径 `.sha256`。
-- 首页推荐区、应用列表和页脚均保留产品入口，不依赖后台 featured 数量或自定义导航配置。不要只在 sitemap 中收录、却不提供可见入口。
+- **定价目录静态分发（`37dd3f1`）**：`pnpm catalog:sync`（`scripts/sync-billing-helper-catalog.ts`）从相邻仓库或 GitHub 读取并校验 `catalog.json`，输出到 `public/cloudflare-billing-helper/catalog.json`，线上地址 `https://meathill.com/cloudflare-billing-helper/catalog.json` 供浏览器扩展和 macOS 应用每日拉取。`public/_headers` 为该路径单独设置 `Cache-Control: public, max-age=300`（5 分钟短缓存），**不要将其归入静态资源的长期 immutable 缓存或更改路径**。
+- **固定产品入口（`ProductEntries`）**：首页推荐区（`Products.tsx`）、应用目录（`/app`）和页脚均保留自有核心入口（`src/components/product-entries.tsx`：账单助手 + `games.meathill.com` 肉山游戏厅），不依赖后台 D1 `featured` 数量或自定义导航配置。不要只在 sitemap 中收录、却不提供可见入口。
 - 官网 Mac 包使用 BMC；App Store 包保持 StoreKit，两个渠道通过编译条件隔离。应用仓库内的 `docs/macos/build.md` 记录签名、公证和打包流程。
 - 浏览器扩展只从 Chrome Web Store 安装，官网不再提供 ZIP。需要自行构建的用户走 GitHub 仓库，按 README 打包。
+
+## 文章外链 rel 与友链 `__dofollow` 协议（2026-10-16）
+
+- **设计原因**：BlockNote 内置 inline `link` 节点只存储 `href`，没有自定义 `rel` 属性槽位。为支持编辑器内勾选「交换友链（取消 nofollow）」，`src/lib/blog-links.ts` 用 URL 尾部 `#__dofollow`（已有 `#` 时用 `&__dofollow`）作为存储态哨兵标记。
+- **导出与渲染净化**：
+  - Markdown 导出时通过 `stripDofollowMarkers` 剥离哨兵；HTML 导出与前端 `processContent` 渲染时统一调用 `processBlogHtmlLinks` 剥离哨兵并规范化属性。
+  - 站内链接（相对路径、`meathill.com` 及子域）自动保持 dofollow（移除任何 `nofollow`）；外部链接默认 `target="_blank" rel="noopener nofollow"`，带 `__dofollow` 标记的友链输出 `target="_blank" rel="noopener"`（同时剔除 TipTap 默认注入的 `noreferrer`，确保友链能传递 referrer）。
+
+## 双语法律页、后台鉴权与 MCP 工具组织
+
+- **双语法律页与全局 Toast（Issue #20，`22f6b35`）**：`/privacy` 与 `/terms` 共用 `src/components/legal/LegalPage.tsx` 与 `src/lib/legal-page.ts`（`buildLegalPageMetadata`），双语文案分别维护在 `src/lib/privacy-policy.ts` 与 `src/lib/terms-of-service.ts`。`src/app/[locale]/layout.tsx` 挂载全局 `ToastProvider`，支撑评论组件（`AwesomeComment`）与客户端交互的错误提示。
+- **后台 Server Actions 鉴权**：`src/actions/*` 统一调用 `src/lib/admin-auth.ts` 的 `requireAdminSession()` 校验 Better Auth 会话（未登录统一抛 `Error('Unauthorized')`），避免各 action 文件重复手写会话读取逻辑。
+- **MCP 工具模块化**：`src/lib/mcp/` 按领域拆分为 `app-tools.ts`（应用、标签、多语言、图片 R2 上传）与 `blog-tools.ts`（博客草稿 CRUD），由 `tools.ts` 汇总导出 `toolMap` 及按名称字母序排列的 `toolDescriptors`（确定性顺序利于客户端与 LLM prompt cache 命中）。
 
 ## WAF 反无头爬虫与 GA4 数据治理（Issue #21，2026-12-16）
 

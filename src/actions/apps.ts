@@ -1,8 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
-import { getAuth } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/admin-auth';
 import {
   createAppCore,
   deleteAppCore,
@@ -12,19 +11,8 @@ import {
 } from '@/lib/apps-core';
 import type { AppStatus } from '@/lib/apps-types';
 
-async function checkAuth() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session) {
-    throw new Error('Unauthorized');
-  }
-  return session;
-}
-
 export async function createApp(formData: FormData) {
-  await checkAuth();
+  await requireAdminSession();
 
   const name = formData.get('name') as string;
   const description = formData.get('description') as string;
@@ -58,7 +46,7 @@ export async function createApp(formData: FormData) {
 
 export async function updateApp(id: string, formData: FormData) {
   try {
-    await checkAuth();
+    await requireAdminSession();
 
     const name = formData.get('name') as string;
     const description = formData.get('description') as string;
@@ -96,7 +84,7 @@ export async function updateApp(id: string, formData: FormData) {
 }
 
 export async function deleteApp(id: string) {
-  await checkAuth();
+  await requireAdminSession();
   const result = await deleteAppCore(id);
   revalidateAfterAppMutation(result?.slug ?? null);
 }

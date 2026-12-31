@@ -1,20 +1,11 @@
 'use server';
 
-import { getDb } from '@/lib/db';
-import { tags, appTags } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { getAuth } from '@/lib/auth';
-import { headers } from 'next/headers';
-import { revalidatePath, revalidateTag } from 'next/cache';
-import { getFeaturedAppsTag } from '@/lib/public-apps';
-import { setAppTagsCore } from '@/lib/apps-core';
-
-function revalidateFeaturedApps() {
-  revalidatePath('/');
-  revalidatePath('/en');
-  revalidateTag(getFeaturedAppsTag('zh'), 'max');
-  revalidateTag(getFeaturedAppsTag('en'), 'max');
-}
+import { revalidatePath } from 'next/cache';
+import { appTags, tags } from '@/db/schema';
+import { requireAdminSession } from '@/lib/admin-auth';
+import { revalidateAfterAppMutation, setAppTagsCore } from '@/lib/apps-core';
+import { getDb } from '@/lib/db';
 
 // Get all tags
 export async function getTags() {
@@ -39,9 +30,7 @@ export async function getAppTags(appId: string) {
 
 // Create a new tag
 export async function createTag(formData: FormData) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error('Unauthorized');
+  await requireAdminSession();
 
   const name = formData.get('name') as string;
   if (!name?.trim()) throw new Error('Tag name is required');
@@ -67,9 +56,7 @@ export async function createTag(formData: FormData) {
 
 // Delete a tag
 export async function deleteTag(id: string) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error('Unauthorized');
+  await requireAdminSession();
 
   const db = await getDb();
 
@@ -78,22 +65,13 @@ export async function deleteTag(id: string) {
   // Then delete the tag
   await db.delete(tags).where(eq(tags.id, id));
 
-  revalidatePath('/admin');
-  revalidatePath('/app');
-  revalidatePath('/en/app');
-  revalidateFeaturedApps();
+  revalidateAfterAppMutation();
 }
 
 // Update app tags (replace all tags for an app)
 export async function updateAppTags(appId: string, tagIds: string[]) {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) throw new Error('Unauthorized');
+  await requireAdminSession();
 
   await setAppTagsCore(appId, tagIds);
-
-  revalidatePath('/admin');
-  revalidatePath(`/app`);
-  revalidatePath('/en/app');
-  revalidateFeaturedApps();
+  revalidateAfterAppMutation();
 }

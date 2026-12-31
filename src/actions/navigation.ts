@@ -1,12 +1,11 @@
 'use server';
 
-import { getDb } from '@/lib/db';
-import { navigationConfigs } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { getAuth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { navigationConfigs } from '@/db/schema';
+import { requireAdminSession } from '@/lib/admin-auth';
+import { getDb } from '@/lib/db';
 import {
   formatNavigationConfigJson,
   formatNavigationItemsJson,
@@ -45,16 +44,6 @@ function normalizeItemsForSection(items: ReturnType<typeof parseNavigationItemsJ
   });
 }
 
-async function checkAuth() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session) {
-    throw new Error('Unauthorized');
-  }
-}
-
 function buildRedirectUrl(params: {
   locale: 'zh' | 'en';
   section: 'header' | 'footer';
@@ -91,7 +80,7 @@ export async function getNavigationEditorData(
   localeInput: string | null | undefined,
   sectionInput: string | null | undefined,
 ) {
-  await checkAuth();
+  await requireAdminSession();
 
   const locale = resolveNavigationLocale(localeInput);
   const section = resolveNavigationSection(sectionInput);
@@ -128,7 +117,7 @@ export async function getNavigationEditorData(
 }
 
 export async function saveNavigationConfig(formData: FormData) {
-  await checkAuth();
+  await requireAdminSession();
 
   const locale = resolveNavigationLocale(formData.get('locale') as string | null | undefined);
   const section = resolveNavigationSection(formData.get('section') as string | null | undefined);
@@ -184,7 +173,7 @@ export async function saveNavigationConfig(formData: FormData) {
 }
 
 export async function resetNavigationConfig(formData: FormData) {
-  await checkAuth();
+  await requireAdminSession();
 
   const locale = resolveNavigationLocale(formData.get('locale') as string | null | undefined);
   const section = resolveNavigationSection(formData.get('section') as string | null | undefined);

@@ -96,10 +96,12 @@ export function parseCatalog(text: string): CatalogProduct[] {
     if (keys.has(product.key)) throw new Error(`key 重复: ${product.key}`);
     if (typeof product.name !== 'string' || product.name.length === 0) throw new Error(`${product.key} 缺少 name`);
     if (typeof product.unit !== 'string' || product.unit.length === 0) throw new Error(`${product.key} 缺少 unit`);
-    if (typeof product.family !== 'string' || !FAMILIES.has(product.family)) throw new Error(`${product.key} family 无效`);
+    if (typeof product.family !== 'string' || !FAMILIES.has(product.family))
+      throw new Error(`${product.key} family 无效`);
     if (typeof product.kind !== 'string' || !KINDS.has(product.kind)) throw new Error(`${product.key} kind 无效`);
     for (const field of ['included', 'unitPrice', 'billingBlock'] as const) {
-      if (product[field] != null && !isNonNegativeNumber(product[field])) throw new Error(`${product.key} ${field} 无效`);
+      if (product[field] != null && !isNonNegativeNumber(product[field]))
+        throw new Error(`${product.key} ${field} 无效`);
     }
     if (product.billingBlock === 0) throw new Error(`${product.key} billingBlock 不能为 0`);
     keys.add(product.key);

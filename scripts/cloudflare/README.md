@@ -84,6 +84,4 @@ curl -so /dev/null -w '%{http_code}\n' https://meathill.com/
   将来要用 wp-admin 后台需先撤 waf 规则(后台依赖 plugins/includes 静态资源)。
 - **Access 红线**:destinations 不得覆盖 `/feed*`、`/wp-content/uploads*`、整个 host
  (feed 代理与图片转码都是匿名 fetch,脚本有断言)。
-- 发布时效:边缘 24h + ISR 300s——发文后要及时可见**必须 purge**(free plan 无 prefix
-  purge,用 Purge Everything:dashboard → Caching → Purge)。purge-on-publish 自动化
-  待接入发文流程。
+- 发布时效:边缘 24h + 公开页 ISR 30d——后台 `publishBlogPost` 已自动触发 Cloudflare `purge_everything`、`revalidateTag('wp')` 与 Workers Cache 清理;若直接在 WP 后台或用 CLI 改文,需手动在 Dashboard 执行 Purge Everything 或后台重发一次。

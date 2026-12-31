@@ -11,7 +11,7 @@
 
 ## 关键配置
 
-- `wrangler.jsonc`：Workers 绑定（D1 / R2 / DO / vars）
+- `wrangler.jsonc`：Workers 绑定（D1 / R2 / KV / Images / Services / vars）
 - 构建时环境变量：`NEXT_PUBLIC_SITE_URL` 等 `NEXT_PUBLIC_` 变量需在构建（`pnpm build`）时提供。为了方便管理，我们也将其记录在 `wrangler.jsonc` 的 `vars` 中。
 - `open-next.config.ts`：OpenNext 构建配置
 - `migrations/`：D1 迁移文件
@@ -73,6 +73,7 @@ pnpm exec opennextjs-cloudflare build
 - 同键 uploaded/ETag、剩余 TTL、tag 失效与响应头需一起核对。Workers Cache HIT 时，
   `x-nextjs-cache` 可能是旧响应头；必须结合 `CF-Cache-Status` / Age 解释。
 - 文档或代码交付都核对既有自动部署结果，不用手动部署补偿失败的 CI。
+- 上线后冒烟必须包含至少一个 `●` ISR 路由（如 `/`、`/about`），不能只抽检 `ƒ` 动态路由或 API（曾发生构建产物错位仅导致 ISR 页 `DYNAMIC_SERVER_USAGE` 500 而动态路由正常）。
 
 本轮验收与证据见 [R2 ISR 缓存修复收尾](docs/cache-isr-closeout-2026-10-22.md)。
 

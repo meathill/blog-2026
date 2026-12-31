@@ -1,22 +1,11 @@
 'use server';
 
-import { getDb } from '@/lib/db';
-import { aboutContents } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { getAuth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-
-async function checkAuth() {
-  const auth = await getAuth();
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  if (!session) {
-    throw new Error('Unauthorized');
-  }
-}
+import { aboutContents } from '@/db/schema';
+import { requireAdminSession } from '@/lib/admin-auth';
+import { getDb } from '@/lib/db';
 
 export async function getAboutContent(localeInput: string) {
   const locale = localeInput === 'en' ? 'en' : 'zh';
@@ -25,7 +14,7 @@ export async function getAboutContent(localeInput: string) {
 }
 
 export async function saveAboutContent(formData: FormData) {
-  await checkAuth();
+  await requireAdminSession();
 
   const locale = (formData.get('locale') as string) === 'en' ? 'en' : 'zh';
   const content = (formData.get('content') as string) || '';
