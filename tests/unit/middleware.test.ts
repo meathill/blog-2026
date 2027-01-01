@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockIntlMiddleware } = vi.hoisted(() => ({
   mockIntlMiddleware: vi.fn(),
@@ -78,7 +78,14 @@ describe('Middleware', () => {
     expect(mockIntlMiddleware).toHaveBeenCalled();
   });
 
-  it.each(['/friend', '/en/friend', '/zh/friend'])('友链页 %s 不进入旧文章重定向', async (pathname) => {
+  it.each([
+    '/friend',
+    '/en/friend',
+    '/zh/friend',
+    '/cloudflare-billing-helper',
+    '/en/cloudflare-billing-helper',
+    '/zh/cloudflare-billing-helper',
+  ])('站点顶层页面 %s 不进入旧文章重定向', async (pathname) => {
     const req = new NextRequest(new URL(pathname, BASE_URL));
     await middleware(req);
     expect(mockIntlMiddleware).toHaveBeenCalledWith(req);

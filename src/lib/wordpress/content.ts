@@ -2,6 +2,7 @@ import slugify from 'slugify';
 import { processBlogHtmlLinks } from '@/lib/blog-links';
 import { parseCategorySlug } from '@/lib/category-slug';
 import { TECH_SECTION_SLUGS } from '@/lib/tech-sections';
+import { ROOT_NON_LOCALE_ROUTES, TOP_LEVEL_ROUTE_SET } from '@/lib/top-level-routes';
 
 // 已下线的子域名：正文里指向它们的链接一律解开只留文字（Ahrefs：HTTP 内链 + robots.txt 超时）
 const DEAD_SUBDOMAINS = 'qiniu|serial|demo|works|minesweeper';
@@ -10,30 +11,18 @@ const DEAD_SUBDOMAINS = 'qiniu|serial|demo|works|minesweeper';
 // blog.meathill.com/wp-content 不对公网直接提供文件，必须走此管线
 const IMAGE_PROXY_PREFIX = '/cdn-cgi/image/fit=scale-down,format=auto,width=1200,quality=65';
 
-// 与 middleware TOP_LEVEL_ROUTES 保持一致。不要从 middleware-helpers 引入：
-// 那个模块会拖进 next-intl，content 单测会挂。
-const TOP_LEVEL_ROUTES = new Set([
-  'about',
-  'privacy',
-  'terms',
-  'app',
-  'skills',
-  'solutions',
-  'posts',
-  'category',
-  'tag',
-  'login',
-  'search',
-  'api',
-  '_next',
-  'admin',
-  'tech',
-]);
-
 const TECH_SECTIONS = new Set<string>(TECH_SECTION_SLUGS);
 
-// 静态资源前缀：不是会 301 的旧文章路径，重写会把图片管线指错
-const ASSET_PREFIXES = new Set(['cdn-cgi', 'wp-content', 'wp-admin', 'wp-json', 'wp-includes', 'feed', '_next']);
+// 静态资源与根级非 locale 路由前缀：不是会 301 的旧文章路径，重写会把管线或订阅地址指错
+const ASSET_PREFIXES = new Set([
+  'cdn-cgi',
+  'wp-content',
+  'wp-admin',
+  'wp-json',
+  'wp-includes',
+  '_next',
+  ...ROOT_NON_LOCALE_ROUTES,
+]);
 
 /** 解开 href 匹配 pattern 的 <a>，保留内部内容（文字或缩略图） */
 function unwrapLinks(html: string, hrefPattern: string): string {
@@ -180,7 +169,7 @@ function rewriteSitePath(pathname: string): string {
     if (isRoot || isSection) return path;
     return legacyContentTarget(parts);
   }
-  if (!TOP_LEVEL_ROUTES.has(root)) {
+  if (!TOP_LEVEL_ROUTE_SET.has(root)) {
     // 带扩展名的静态文件不是旧文章路径
     if (
       /\.[a-z0-9]{2,5}$/i.test(root) ||
@@ -221,9 +210,6 @@ function rewriteHref(href: string): string {
     }
     if (!rest) return `/${suffix}`;
     path = rest.startsWith('/') ? rest : `/${rest}`;
-    if (!/^\/(?:posts|category|tag)(?:\/|$)/.test(path)) {
-      path = `/posts${path}`;
-    }
   }
 
   if (!path.startsWith('/')) {

@@ -1,24 +1,7 @@
 import { routing } from '@/i18n/routing';
+import { TOP_LEVEL_ROUTE_SET, TOP_LEVEL_ROUTES } from '@/lib/top-level-routes';
 
-export const TOP_LEVEL_ROUTES = [
-  'about',
-  'friend',
-  'privacy',
-  'terms',
-  'app',
-  'skills',
-  'solutions',
-  'posts',
-  'category',
-  'tag',
-  'login',
-  'search',
-  'api',
-  '_next',
-  'admin',
-  'tech',
-  'cloudflare-billing-helper',
-];
+export { TOP_LEVEL_ROUTE_SET, TOP_LEVEL_ROUTES };
 
 /**
  * 从 pathname 中解析 locale 和内容路径。

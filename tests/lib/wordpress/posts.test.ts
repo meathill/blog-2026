@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { processContent } from '@/lib/wordpress/content';
 
 describe('processContent', () => {
@@ -189,5 +189,68 @@ describe('processContent', () => {
         '<a href="https://github.com/sponsors/meathill" target="_blank" rel="noopener nofollow">sponsors</a>',
       ].join(' '),
     );
+  });
+
+  it('站点级页面与工具页（含 /friend、/cloudflare-billing-helper、/en 前缀、主站与子域绝对地址）不应被重写为 /posts/*', () => {
+    const cases: Array<[string, string]> = [
+      ['<a href="/friend">友链</a>', '<a href="/friend">友链</a>'],
+      ['<a href="/friend/">友链尾斜杠</a>', '<a href="/friend/">友链尾斜杠</a>'],
+      ['<a href="/en/friend">Friends</a>', '<a href="/en/friend">Friends</a>'],
+      ['<a href="/zh/friend">中文友链</a>', '<a href="/friend">中文友链</a>'],
+      ['<a href="https://meathill.com/friend">主站友链</a>', '<a href="https://meathill.com/friend">主站友链</a>'],
+      [
+        '<a href="https://meathill.com/en/friend">主站英文友链</a>',
+        '<a href="https://meathill.com/en/friend">主站英文友链</a>',
+      ],
+      [
+        '<a href="http://meathill.com/friend">HTTP 主站友链</a>',
+        '<a href="https://meathill.com/friend">HTTP 主站友链</a>',
+      ],
+      ['<a href="https://www.meathill.com/friend">www 友链</a>', '<a href="/friend">www 友链</a>'],
+      ['<a href="https://blog.meathill.com/friend">旧 blog 友链</a>', '<a href="/friend">旧 blog 友链</a>'],
+      ['<a href="https://blog.meathill.com/about">旧 blog 关于</a>', '<a href="/about">旧 blog 关于</a>'],
+      ['<a href="/cloudflare-billing-helper">账单助手</a>', '<a href="/cloudflare-billing-helper">账单助手</a>'],
+      [
+        '<a href="/cloudflare-billing-helper#privacy">账单助手隐私</a>',
+        '<a href="/cloudflare-billing-helper#privacy">账单助手隐私</a>',
+      ],
+      [
+        '<a href="/en/cloudflare-billing-helper">Billing Helper</a>',
+        '<a href="/en/cloudflare-billing-helper">Billing Helper</a>',
+      ],
+      [
+        '<a href="/zh/cloudflare-billing-helper">中文账单助手</a>',
+        '<a href="/cloudflare-billing-helper">中文账单助手</a>',
+      ],
+      [
+        '<a href="https://meathill.com/cloudflare-billing-helper">主站账单助手</a>',
+        '<a href="https://meathill.com/cloudflare-billing-helper">主站账单助手</a>',
+      ],
+      [
+        '<a href="https://www.meathill.com/cloudflare-billing-helper?utm_source=blog">www 账单助手</a>',
+        '<a href="/cloudflare-billing-helper?utm_source=blog">www 账单助手</a>',
+      ],
+    ];
+
+    for (const [input, expected] of cases) {
+      expect(processContent(input)).toBe(expected);
+    }
+  });
+
+  it('保留对旧 WordPress 路径（.html、/amp、/tags、分类分页、非顶层旧路径）的既有重写行为', () => {
+    const cases: Array<[string, string]> = [
+      ['<a href="/life/my-post.html">旧 html</a>', '<a href="/posts/life/my-post">旧 html</a>'],
+      ['<a href="/life/my-post.html/amp">旧 html amp</a>', '<a href="/posts/life/my-post">旧 html amp</a>'],
+      ['<a href="/life/my-post/amp/">旧 amp</a>', '<a href="/posts/life/my-post">旧 amp</a>'],
+      ['<a href="/tags/cloudflare">旧 tags</a>', '<a href="/tag/cloudflare">旧 tags</a>'],
+      ['<a href="https://blog.meathill.com/tags/cloudflare">blog tags</a>', '<a href="/tag/cloudflare">blog tags</a>'],
+      ['<a href="/js/page/2">旧分类分页</a>', '<a href="/category/js/page/2">旧分类分页</a>'],
+      ['<a href="/life/my-post">非顶层旧路径</a>', '<a href="/posts/life/my-post">非顶层旧路径</a>'],
+      ['<a href="/author/meathill/page/24">作者分页</a>', '<a href="/posts/author/meathill/page/24">作者分页</a>'],
+    ];
+
+    for (const [input, expected] of cases) {
+      expect(processContent(input)).toBe(expected);
+    }
   });
 });

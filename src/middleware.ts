@@ -1,11 +1,11 @@
-import createMiddleware from 'next-intl/middleware';
-import { routing } from './i18n/routing';
 import { NextRequest, NextResponse } from 'next/server';
-import { TOP_LEVEL_ROUTES, getLocaleAndContent } from '@/lib/middleware-helpers';
+import createMiddleware from 'next-intl/middleware';
 import { parseCategorySlug } from '@/lib/category-slug';
-import { getWordPressAccessHeaders, getWordPressApiUrl } from '@/lib/wordpress/access';
-import { isTechSectionSlug } from '@/lib/tech-sections';
+import { getLocaleAndContent, TOP_LEVEL_ROUTE_SET } from '@/lib/middleware-helpers';
 import { isMarkdownAccepted, isNegotiableContentPath } from '@/lib/seo/markdown-negotiation';
+import { isTechSectionSlug } from '@/lib/tech-sections';
+import { getWordPressAccessHeaders, getWordPressApiUrl } from '@/lib/wordpress/access';
+import { routing } from './i18n/routing';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -241,7 +241,7 @@ export default async function middleware(req: NextRequest) {
   }
 
   // Handle non-top-level routes (e.g. legacy WP paths)
-  if (rootSegment && !TOP_LEVEL_ROUTES.includes(rootSegment)) {
+  if (rootSegment && !TOP_LEVEL_ROUTE_SET.has(rootSegment)) {
     return redirectLegacyContentPath(req, contentSegments);
   }
 
