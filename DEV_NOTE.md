@@ -622,6 +622,7 @@ TTL 不保证边缘保留一天，也不覆盖 private/no-store。404 页面及�
 - 按需路径不在 prerender manifest，冷 Next 实例丢失路由 cacheControl，回退 1 秒。
   `withStoredRevalidate` 在读取持久化条目时恢复当前 Next 实例的路由配置，已有配置优先；
   不改 lastModified，不补响应头，不绕过原生过期或 tag 失效。
+  （Next 16.5 + OpenNext 1.21 起引入 route-scoped storageKey `/route-cache/...` 且 `SharedCacheControls.get(route, owner)` 强制要求 `owner` 参数，不可单参调用；`isr-freshness-cache.ts` 直接读写底层静态 Map `SharedCacheControls.cacheControls` 并保留 `/$/index` 等 scoped key。）
   旧 header-only 包装没有改变判断，STALE 头还会被 OpenNext 改成 2 秒，因此已移除。
 - middleware、server、入口分别编译，模块级 ALS 不共享，最终状态无法限制另一模块的写入。
   通过 `Symbol.for` 共享同一个 ALS 容器，请求上下文仍隔离，404 / notFound 标记拒绝待写入内容。
