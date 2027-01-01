@@ -6,6 +6,7 @@
 
 - 运行时：Node.js（Cloudflare `nodejs_compat`）
 - 部署：OpenNext + Cloudflare Workers
+- 包管理器锁定：`package.json` 顶层必须固定精确版本 `"packageManager": "pnpm@12.28.0"`（无 `^`/`~`）。Cloudflare Workers Builds 镜像默认预装 `pnpm@9.10.0` 并通过 Corepack 按 `packageManager` 切换版本；仓库的 `overrides`、`allowBuilds` 等供应链安全策略写在 `pnpm-workspace.yaml`（pnpm 9 不识别会导致 `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` 且跳过脚本白名单，而 pnpm 11+ 已忽略 `package.json` 中的 `pnpm.overrides`）。本地升级 pnpm 后须同步更新该字段，守卫测试在 `tests/unit/package-manager-guard.test.ts`。
 - 数据：
   - WordPress（内容主源）
   - D1（后台数据与同步备份）

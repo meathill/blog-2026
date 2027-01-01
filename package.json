@@ -2,6 +2,7 @@
   "name": "blog-2026",
   "version": "0.8.3",
   "private": true,
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "dev": "next dev -p 3100",
     "sync-perf-data": "node --experimental-strip-types scripts/sync-perf-data.ts",
